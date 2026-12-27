@@ -1,15 +1,10 @@
-<div align="center">
-  <img width="224" height="224" alt="Pocket -Game-Maker" src="../build/icon.png" />
-
-</div>
-
 # Pocket-Game-Maker Developer Guide
 
-Version 0.9.7 · 13 November 2026 · Pocket-Designs
+Version 0.9.8 · 27 December 2026 · Pocket-Designs
 
 ## About this guide
 
-This guide is for anyone changing Pocket-Game-Maker's own code. It describes version 0.9.7. If you make games with Pocket-Game-Maker, read the [User Guide](USER-GUIDE.md) instead.
+This guide is for anyone changing Pocket-Game-Maker's own code. It describes version 0.9.8. If you make games with Pocket-Game-Maker, read the [User Guide](USER-GUIDE.md) instead.
 
 It covers setting up, how the code is laid out, the tests, the asset generators, building installers, **every place the version number is written**, a release checklist, and recipes for adding features.
 
@@ -173,7 +168,7 @@ Windows installers can be built on Linux with `build/build-win.sh` (it needs win
 
 - **Push to main or a pull request:** tests, then a build on all three systems. Nothing is kept.
 - **Actions → Build → Run workflow:** the installers go to a draft release called *Test build N* on the Releases page. Only the newest 3 are kept.
-- **Push a version tag** (`git tag v0.9.7 && git push origin v0.9.7`): the installers go to a draft release named after the tag. Check it, then click **Publish**.
+- **Push a version tag** (`git tag v0.9.8 && git push origin v0.9.8`): the installers go to a draft release named after the tag. Check it, then click **Publish**.
 
 Installers are never stored as Actions artifacts, so they don't use the account's Actions storage. Each run also deletes old artifacts. To sign builds, add the secrets listed at the top of the workflow: `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`, `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
 
@@ -183,19 +178,19 @@ The app's version is in **six places**. Places 1–4 must change for every relea
 
 | # | File | Where | Example | How to change it |
 | --- | --- | --- | --- | --- |
-| 1 | `package.json` | Line 4, `"version"` | `"version": "0.9.7"` | By hand, or `npm version 0.9.8 --no-git-tag-version` (also does #2) |
-| 2 | `package-lock.json` | The first two `"version"` lines (top level and `packages[""]`) | `"version": "0.9.7"` | `npm install` after #1, or by hand. Leave the other `"version"` lines alone: they belong to dependencies |
-| 3 | `src/editor/editor.js` | Line 40, the **Help → About** message | `Version 0.9.7 · © 2026 Pocket-Designs` | By hand (also update the year when it changes) |
-| 4 | User Guide | The line under the title, in the User Guide doc and in `docs/USER-GUIDE.md` | `Version 0.9.7 · date · author` | By hand, and update the date |
-| 5 | `README.md` | The example tag under "Building on GitHub" | `git tag v0.9.7` | Optional: it is only an example |
-| 6 | `.github/workflows/build.yml` | Line 8, a comment with the example tag | `git tag v0.9.7` | Optional: it is only an example |
+| 1 | `package.json` | Line 4, `"version"` | `"version": "0.9.8"` | By hand, or `npm version 0.9.9 --no-git-tag-version` (also does #2) |
+| 2 | `package-lock.json` | The first two `"version"` lines (top level and `packages[""]`) | `"version": "0.9.8"` | `npm install` after #1, or by hand. Leave the other `"version"` lines alone: they belong to dependencies |
+| 3 | `src/editor/editor.js` | Line 40, the **Help → About** message | `Version 0.9.8 · © 2026 Pocket-Designs` | By hand (also update the year when it changes) |
+| 4 | User Guide | The line under the title, in the User Guide doc and in `docs/USER-GUIDE.md` | `Version 0.9.8 · date · author` | By hand, and update the date |
+| 5 | `README.md` | The example tag under "Building on GitHub" | `git tag v0.9.8` | Optional: it is only an example |
+| 6 | `.github/workflows/build.yml` | Line 8, a comment with the example tag | `git tag v0.9.8` | Optional: it is only an example |
 
 This guide's own version line (at the top) and the User Guide's (`docs/USER-GUIDE.md`) are worth updating too.
 
 **What reads the version for you:**
 
-- **Installer file names**, through `${version}` in package.json's `build` section (for example `Pocket-Game-Maker-Setup-0.9.7.exe`).
-- **The GitHub release:** a tag release is named after the tag (`v0.9.7`), and a test build's title shows `v` + package.json's version.
+- **Installer file names**, through `${version}` in package.json's `build` section (for example `Pocket-Game-Maker-Setup-0.9.8.exe`).
+- **The GitHub release:** a tag release is named after the tag (`v0.9.8`), and a test build's title shows `v` + package.json's version.
 - **The app at run time:** Electron's `app.getVersion()` returns package.json's version (nothing uses it yet; the About box has its own copy, place 3).
 
 **Version numbers that are not the app's version** (don't change these for a release):
@@ -220,7 +215,7 @@ A release is a version bump, a full test run, a tag push and a check of the draf
 - [ ] Every Electron test passes and its screenshots look right (smoke, editing, home, debugger, pixel editor, cut scenes, features, 2.5D, export)
 - [ ] If a generator changed, re-run it and commit what it made
 - [ ] Commit, push to main and check the GitHub build is green on all three systems
-- [ ] Tag and push: `git tag v0.9.8 && git push origin v0.9.8`
+- [ ] Tag and push: `git tag v0.9.9 && git push origin v0.9.9`
 - [ ] Open the draft release, try the installers, then click **Publish**
 
 To try installers before tagging, use **Actions → Build → Run workflow** and download them from the *Test build N* draft.

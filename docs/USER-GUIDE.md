@@ -1,11 +1,6 @@
-<div align="center">
-
-<img width="224" height="224" alt="Pocket -Game-Maker" src="../build/icon.png" />
-</div>
-
 # Pocket-Game-Maker User Guide
 
-Version 0.9.7 · 13 November 2026 · Pocket-Designs
+Version 0.9.8 · 27 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -15,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.7.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.8.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.

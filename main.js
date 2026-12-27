@@ -14,9 +14,11 @@ const AUDIO_RE = /\.(mp3|flac)$/i;
 const TEXT_RE = /\.(txt|md)$/i;
 const MOVIE_RE = /\.(mp4|webm|m4v)$/i; // cut-scene movies: MP4 (H.264 + AAC) plays everywhere, WebM on computers and Android
 const kindRe = kind => AUDIO_KINDS.includes(kind) ? AUDIO_RE : kind === 'text' ? TEXT_RE : kind === 'movies' ? MOVIE_RE : IMG_RE;
-// In packaged builds templates are unpacked next to app.asar so they can be copied as plain files.
-const TEMPLATE_DIR = path.join(__dirname, 'templates', 'sample').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep);
-const LIBRARY_BUNDLED = path.join(__dirname, 'library').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep);
+// In installed builds the sample project and the Asset Library are unpacked next to app.asar (package.json "asarUnpack"),
+// so they can be copied as plain files. If they aren't there, read them from inside app.asar instead (Electron can).
+const unpacked = p => { const u = p.replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep); return u !== p && fs.existsSync(u) ? u : p; };
+const TEMPLATE_DIR = unpacked(path.join(__dirname, 'templates', 'sample'));
+const LIBRARY_BUNDLED = unpacked(path.join(__dirname, 'library'));
 let editorWin = null;
 const playtestData = new Map(); // webContents id -> {projectPath, data, start}
 let allowClose = false;

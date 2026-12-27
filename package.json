@@ -1,7 +1,7 @@
 {
   "name": "pocket-game-maker",
   "productName": "Pocket-Game-Maker",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "A game maker for monster-taming and monster-capturing RPGs.",
   "homepage": "https://github.com/Pocket-Designs/pocket-game-maker",
   "main": "main.js",
@@ -98,7 +98,9 @@
     },
     "publish": null,
     "asarUnpack": [
-      "node_modules/rcedit/bin/**"
+      "node_modules/rcedit/bin/**",
+      "templates/**",
+      "library/**"
     ],
     "compression": "maximum",
     "extraFiles": [
