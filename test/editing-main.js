@@ -53,7 +53,9 @@ app.whenReady().then(async () => {
   fs.copyFileSync(path.join(proj, 'assets', 'tilesets', 'outdoor.png'), path.join(proj, 'assets', 'tilesets', 'my-forest.png'));
   await js(w, `Importer.offerTilesets(['tilesets/my-forest.png']); 0`); await sleep(500);
   await shot(w, 'E5-add-tileset');
-  await clickBtn(w, 'Add to Database'); await sleep(400);
+  await clickBtn(w, 'Add to Database'); await sleep(900);
+  await shot(w, 'E5b-tile-layers');
+  out.layerDialog = await clickBtn(w, 'Use these layers'); await sleep(400);
   out.tilesets = await js(w, 'App.proj.tilesets.map(t => t.name + "=" + t.image + "@" + t.tileSize).join(", ")');
   // Asset Library has the import button
   await js(w, `App.action('library'); 0`); await sleep(1200);

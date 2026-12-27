@@ -28,6 +28,7 @@
       </div>
       <div class="tb-group" id="layer-seg">
         <span class="tb-layer" id="tb-layer" title="Layer you are painting on — change it in the Layers panel or with keys 1–9"></span>
+        <label class="tb-check" title="When you pick a tile, switch to the layer it belongs on (set each tile's layer in Database → Tilesets → Layer)"><input type="checkbox" id="chk-autolayer" checked> Auto layer</label>
         <label class="tb-check" title="Fade the other layers while painting (D)"><input type="checkbox" id="chk-dim"> Dim other layers</label>
       </div>
       <div class="tb-group">
@@ -99,6 +100,7 @@
   <script src="../shared/gameconfig.js"></script>
   <script src="ui.js"></script>
   <script src="editor.js"></script>
+  <script src="tile-layers.js"></script>
   <script src="mapeditor.js"></script>
   <script src="events.js"></script>
   <script src="database.js"></script>

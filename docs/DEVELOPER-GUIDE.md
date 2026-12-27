@@ -1,10 +1,10 @@
 # Pocket-Game-Maker Developer Guide
 
-Version 0.9.8 · 27 December 2026 · Pocket-Designs
+Version 0.9.9 · 27 December 2026 · Pocket-Designs
 
 ## About this guide
 
-This guide is for anyone changing Pocket-Game-Maker's own code. It describes version 0.9.8. If you make games with Pocket-Game-Maker, read the [User Guide](USER-GUIDE.md) instead.
+This guide is for anyone changing Pocket-Game-Maker's own code. It describes version 0.9.9. If you make games with Pocket-Game-Maker, read the [User Guide](USER-GUIDE.md) instead.
 
 It covers setting up, how the code is laid out, the tests, the asset generators, building installers, **every place the version number is written**, a release checklist, and recipes for adding features.
 
@@ -100,6 +100,7 @@ Pocket-Game-Maker has one Electron main process and two kinds of window, the edi
 - **Editor (`src/editor`):** one page, `index.html`. `editor.js` holds `App` and the project in memory (`App.proj`); other modules add global objects such as `DB`, `QuickEvent` and `ScenesEditor`. `ui.js` provides `UI.field`, `UI.modal`, the pickers and `h()` for building elements.
 - **Playtest (`src/runtime`):** `play.html` loads the engine. `game.js` holds `G` (the game state, maps, events and commands); other files add `Menus`, `BattleScene`, `Scenes`, `WorldMap`, `Home` and the UI helpers `RUI`. `debugger.js` (F9, F10) is only loaded for playtests.
 - **2.5D:** `src/shared/heights.js` holds the height data, the walking rules (`step`, `canReach`), the ready-made shapes and the view settings. `src/runtime/view25.js` draws maps with heights or the tilted camera: each map row is pre-drawn into a strip, strips are drawn back to front with each row's characters after it, and the tilted camera draws the frame into a larger canvas then squeezes it onto the screen line by line. Maps without heights and with the top-down camera use the original drawing in `game.js`.
+- **Tile layers:** each tileset tile has `flags[i].layer` = `'ground'`, `'detail'` (objects on the ground) or `'above'`. `MF.Layers.layerForRole(map, role)` turns that into a layer index on a map (ground → 0, detail → the first blocking layer, above → the first layer drawn over the player), and `MF.Layers.guessTileLayer(flag, opaque)` gives the best guess for new tilesets. `src/editor/tile-layers.js` (`TileLayers`) works out which tiles are solid from the image, asks for a layer when an unset tile is picked (`ask`), shows the whole-tileset window (`setup`, also used after importing a tileset) and fills in missing layers on library tilesets when a project opens (`fillFromLibrary`). `MapEditor.autoLayer()` runs after every palette pick and right-click pick; `MapEditor.brushLayerAt()` sends each tile of a mixed brush to its own layer. Library `*.tiles.json` files keep the layer in each tile's `layer` field, and `MF.Tiles.flagFromMapping` / `flagToMapping` carry it across.
 - **Shared (`src/shared`):** code both sides need, loaded as `MF.*` in the browser and with `require` in Node tests. `gameconfig.js` (`withDefaults`) is where every Database setting gets its default.
 - **Exported games:** `lib/exporter.js` copies the runtime and shared files listed in `RUNTIME_FILES` into a small Electron app, a web folder or an Android project. In the web version, `web-api.js` provides its own `window.api` that saves to browser storage.
 
@@ -117,6 +118,7 @@ Run `npm test` after every change; run the Electron tests before a release. `npm
 | Pixel editor | `npm run test:pixel` | Tools, layers, saving pictures |
 | Cut scenes | `npm run test:cutscene` | The Cut scene quick event and movies |
 | Features (0.9.6) | `npm run test:features` | Scenes window, World map tab, pockets, Options, saving, autosave, world map travel, the bed save point, the ending, Continue |
+| Tile layers | `npm run test:tilelayers` | Auto layer on palette and right-click picks, mixed brushes split across layers, guessed layers for an imported tileset, asking before painting an unset tile, the Database Layer mode, older projects getting layers from the library |
 | 2.5D (0.9.7) | `npm run test:view25` | Height mode tools, dragging shapes, undo, resize, the 2.5D view settings; in the game: tilted camera, cliffs, stairs, ledge jumps, talking on the lookout, debugger checks |
 | Export | `npx electron test/export-main.js export-out` | Exports the sample to every platform |
 
@@ -168,7 +170,7 @@ Windows installers can be built on Linux with `build/build-win.sh` (it needs win
 
 - **Push to main or a pull request:** tests, then a build on all three systems. Nothing is kept.
 - **Actions → Build → Run workflow:** the installers go to a draft release called *Test build N* on the Releases page. Only the newest 3 are kept.
-- **Push a version tag** (`git tag v0.9.8 && git push origin v0.9.8`): the installers go to a draft release named after the tag. Check it, then click **Publish**.
+- **Push a version tag** (`git tag v0.9.9 && git push origin v0.9.9`): the installers go to a draft release named after the tag. Check it, then click **Publish**.
 
 Installers are never stored as Actions artifacts, so they don't use the account's Actions storage. Each run also deletes old artifacts. To sign builds, add the secrets listed at the top of the workflow: `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`, `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
 
@@ -178,19 +180,19 @@ The app's version is in **six places**. Places 1–4 must change for every relea
 
 | # | File | Where | Example | How to change it |
 | --- | --- | --- | --- | --- |
-| 1 | `package.json` | Line 4, `"version"` | `"version": "0.9.8"` | By hand, or `npm version 0.9.9 --no-git-tag-version` (also does #2) |
-| 2 | `package-lock.json` | The first two `"version"` lines (top level and `packages[""]`) | `"version": "0.9.8"` | `npm install` after #1, or by hand. Leave the other `"version"` lines alone: they belong to dependencies |
-| 3 | `src/editor/editor.js` | Line 40, the **Help → About** message | `Version 0.9.8 · © 2026 Pocket-Designs` | By hand (also update the year when it changes) |
-| 4 | User Guide | The line under the title, in the User Guide doc and in `docs/USER-GUIDE.md` | `Version 0.9.8 · date · author` | By hand, and update the date |
-| 5 | `README.md` | The example tag under "Building on GitHub" | `git tag v0.9.8` | Optional: it is only an example |
-| 6 | `.github/workflows/build.yml` | Line 8, a comment with the example tag | `git tag v0.9.8` | Optional: it is only an example |
+| 1 | `package.json` | Line 4, `"version"` | `"version": "0.9.9"` | By hand, or `npm version 0.9.10 --no-git-tag-version` (also does #2) |
+| 2 | `package-lock.json` | The first two `"version"` lines (top level and `packages[""]`) | `"version": "0.9.9"` | `npm install` after #1, or by hand. Leave the other `"version"` lines alone: they belong to dependencies |
+| 3 | `src/editor/editor.js` | Line 43, the **Help → About** message | `Version 0.9.9 · © 2026 Pocket-Designs` | By hand (also update the year when it changes) |
+| 4 | User Guide | The line under the title, in the User Guide doc and in `docs/USER-GUIDE.md` | `Version 0.9.9 · date · author` | By hand, and update the date |
+| 5 | `README.md` | The example tag under "Building on GitHub" | `git tag v0.9.9` | Optional: it is only an example |
+| 6 | `.github/workflows/build.yml` | Line 8, a comment with the example tag | `git tag v0.9.9` | Optional: it is only an example |
 
 This guide's own version line (at the top) and the User Guide's (`docs/USER-GUIDE.md`) are worth updating too.
 
 **What reads the version for you:**
 
-- **Installer file names**, through `${version}` in package.json's `build` section (for example `Pocket-Game-Maker-Setup-0.9.8.exe`).
-- **The GitHub release:** a tag release is named after the tag (`v0.9.8`), and a test build's title shows `v` + package.json's version.
+- **Installer file names**, through `${version}` in package.json's `build` section (for example `Pocket-Game-Maker-Setup-0.9.9.exe`).
+- **The GitHub release:** a tag release is named after the tag (`v0.9.9`), and a test build's title shows `v` + package.json's version.
 - **The app at run time:** Electron's `app.getVersion()` returns package.json's version (nothing uses it yet; the About box has its own copy, place 3).
 
 **Version numbers that are not the app's version** (don't change these for a release):

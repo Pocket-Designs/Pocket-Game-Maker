@@ -14,6 +14,9 @@
       document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => App.setMode(b.dataset.mode)));
       document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => App.setTool(b.dataset.tool)));
       $('#chk-dim').addEventListener('change', e => { App.dimOthers = e.target.checked; MapEditor.render(); });
+      try { App.autoLayer = localStorage.getItem('pgm.autoLayer') !== '0'; } catch (e) { App.autoLayer = true; }
+      $('#chk-autolayer').checked = App.autoLayer;
+      $('#chk-autolayer').addEventListener('change', e => { App.autoLayer = e.target.checked; try { localStorage.setItem('pgm.autoLayer', App.autoLayer ? '1' : '0'); } catch (err) { /* storage unavailable */ } UI.toast(App.autoLayer ? 'Auto layer on: picking a tile switches to the layer it belongs on' : 'Auto layer off: tiles are painted on whichever layer you choose'); });
       $('#chk-pass').addEventListener('change', e => { App.showPass = e.target.checked; MapEditor.render(); MapEditor.renderPalette(); });
       $('#chk-grid').addEventListener('change', e => { App.showGrid = e.target.checked; MapEditor.render(); });
       $('#zoom').addEventListener('change', e => App.setZoom(+e.target.value));
@@ -37,7 +40,7 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.8 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.9 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
       if (!App.proj) return UI.toast('Open or create a project first');
       if (a === 'save') return App.save();
       if (a === 'playtest') return App.playtest();
@@ -158,6 +161,7 @@
     async loaded(data) {
       App.proj = data;
       App.migrate();
+      await TileLayers.fillFromLibrary(data); // older projects: library tilesets get their tiles' layers
       App.assetVersion = Date.now();
       await UI.refreshAssets();
       // Fill any unset music/sound slots with the presets the project already has (older projects have none).

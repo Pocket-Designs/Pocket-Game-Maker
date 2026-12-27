@@ -76,8 +76,8 @@
   const animated = (ts, t) => frameCount(((ts && ts.flags) || [])[t]) > 1;
 
   // Tile settings from a library .tiles.json entry (and back).
-  function flagFromMapping(t) { const f = { pass: !!t.pass, enc: !!t.enc, over: !!t.over }; if (t.auto) f.auto = true; if (t.anim > 1) f.anim = t.anim | 0; return f; }
-  function flagToMapping(f) { const o = { pass: !!f.pass, enc: !!f.enc, over: !!f.over }; if (f.auto) o.auto = true; if (f.anim > 1) o.anim = f.anim; return o; }
+  function flagFromMapping(t) { const f = { pass: !!t.pass, enc: !!t.enc, over: !!t.over }; if (t.layer) f.layer = t.layer; if (t.auto) f.auto = true; if (t.anim > 1) f.anim = t.anim | 0; return f; }
+  function flagToMapping(f) { const o = { pass: !!f.pass, enc: !!f.enc, over: !!f.over }; if (f.layer) o.layer = f.layer; if (f.auto) o.auto = true; if (f.anim > 1) o.anim = f.anim; return o; }
 
   const api = { flagFromMapping, flagToMapping, partsOf, frameAt, frameCount, autoQuarters, drawTile, animated };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

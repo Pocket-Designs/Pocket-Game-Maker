@@ -327,7 +327,7 @@
           const modeBox = h('div', { class: 'tb-group seg', style: { margin: '6px 0' } });
           const drawModes = () => {
             clear(modeBox);
-            [['pass', 'Passability (○ walk · × block · ☆ over)'], ['enc', 'Encounter tiles (♣)'], ['auto', 'Autotiles & animation'], ['name', 'Tile names']].forEach(([k, n]) => modeBox.appendChild(h('button', { class: mode === k ? 'active' : '', onclick: () => { mode = DB.tileMode = k; drawModes(); paint(); } }, n)));
+            [['pass', 'Passability (○ walk · × block · ☆ over)'], ['layer', 'Layer (G ground · O objects · ↑ above)'], ['enc', 'Encounter tiles (♣)'], ['auto', 'Autotiles & animation'], ['name', 'Tile names']].forEach(([k, n]) => modeBox.appendChild(h('button', { class: mode === k ? 'active' : '', onclick: () => { mode = DB.tileMode = k; drawModes(); paint(); } }, n)));
           };
           let img = null;
           const paint = () => {
@@ -349,6 +349,7 @@
               let mark, col;
               if (parts[i] !== undefined) { mark = mode === 'auto' ? '·' : ''; col = '#666'; }
               else if (mode === 'pass') { mark = fl.over ? '☆' : fl.pass ? '○' : '×'; col = fl.pass ? '#cfe3ff' : '#ff6b7a'; }
+              else if (mode === 'layer') { mark = TileLayers.MARK[fl.layer] || '?'; col = TileLayers.COLOR[fl.layer] || '#ff6b7a'; }
               else if (mode === 'enc') { mark = fl.enc ? '♣' : '·'; col = fl.enc ? '#7dff9a' : '#777'; }
               else if (mode === 'auto') { mark = (fl.auto ? 'A' : '') + (fl.anim > 1 ? '▶' + fl.anim : '') || '·'; col = (fl.auto || fl.anim > 1) ? '#ffd28a' : '#777'; }
               else { mark = (t.names && t.names[i]) ? '✎' : String(i); col = (t.names && t.names[i]) ? '#ffd28a' : '#888'; }
@@ -356,7 +357,7 @@
               g.strokeStyle = 'rgba(255,255,255,.08)'; g.strokeRect(x + .5, y + .5, S - 1, S - 1);
             }
             const at = e => { const r = cv.getBoundingClientRect(); return Math.floor((e.clientY - r.top) / S) * cols + Math.floor((e.clientX - r.left) / S); };
-            cv.onmousemove = e => { let i = at(e); if (parts[i] !== undefined) i = parts[i]; const fl = t.flags[i]; if (!fl) return; hover.textContent = 'Tile ' + i + ': ' + ((t.names && t.names[i]) || '(no name)') + ' · ' + (fl.over ? 'walkable, drawn above the player' : fl.pass ? 'walkable' : 'blocked') + (fl.enc ? ' · wild encounters' : '') + (fl.auto ? ' · autotile' : '') + (fl.anim > 1 ? ' · ' + fl.anim + ' animation frames' : ''); };
+            cv.onmousemove = e => { let i = at(e); if (parts[i] !== undefined) i = parts[i]; const fl = t.flags[i]; if (!fl) return; hover.textContent = 'Tile ' + i + ': ' + ((t.names && t.names[i]) || '(no name)') + ' · ' + (fl.over ? 'walkable, drawn above the player' : fl.pass ? 'walkable' : 'blocked') + ' · layer: ' + (fl.layer ? TileLayers.roleName(fl.layer) : 'not set') + (fl.enc ? ' · wild encounters' : '') + (fl.auto ? ' · autotile' : '') + (fl.anim > 1 ? ' · ' + fl.anim + ' animation frames' : ''); };
             cv.onclick = async e => {
               let i = at(e);
               if (parts[i] !== undefined) i = parts[i]; // clicks inside a block act on its first tile
@@ -379,6 +380,12 @@
                 App.markDirty(); return paint();
               }
               if (mode === 'name') { t.names = t.names || []; const n = await UI.prompt('Tile ' + i + ' name', t.names[i] || '', 'Name shown in the editor'); if (n !== null && n !== false) { t.names[i] = n; App.markDirty(); paint(); } return; }
+              if (mode === 'layer') {
+                const order = TileLayers.ROLES.map(r => r[0]);
+                fl.layer = order[(order.indexOf(fl.layer) + 1) % order.length];
+                Object.keys(parts).forEach(k => { if (parts[k] === i) t.flags[k].layer = fl.layer; });
+                App.markDirty(); paint(); MapEditor.renderPalette(); return;
+              }
               if (mode === 'pass') { if (fl.over) { fl.over = false; fl.pass = true; } else if (fl.pass) fl.pass = false; else { fl.pass = true; fl.over = true; } }
               else fl.enc = !fl.enc;
               App.markDirty(); paint();
@@ -393,8 +400,10 @@
               UI.assetPicker('Image (a grid of tiles, any number of columns)', t, 'image', 'tilesets', { onChange: reload }),
               h('div', { class: 'row' },
                 h('button', { class: 'small', title: 'Replace these tile settings with the ones saved in the asset library', onclick: async () => { if (await AssetLib.applyMapping(t)) paint(); } }, 'Load settings from library'),
-                h('button', { class: 'small', title: 'Save these tile names and settings into the asset library so other projects can use them', onclick: () => AssetLib.saveMapping(t) }, 'Save settings to library'))),
+                h('button', { class: 'small', title: 'Save these tile names and settings into the asset library so other projects can use them', onclick: () => AssetLib.saveMapping(t) }, 'Save settings to library'),
+                h('button', { class: 'small', title: 'Check or change which map layer every tile goes on, with a best guess for tiles that have none', onclick: async () => { if (await TileLayers.setup(t)) { paint(); MapEditor.renderPalette(); } } }, 'Set tile layers…'))),
             section('Tile flags', modeBox, hover, h('div', { style: { overflow: 'auto', maxHeight: '60vh' } }, cv),
+              h('p', { class: 'muted' }, 'Layer: G = ground (fills the square), O = objects on the ground (trees, rocks, fences — see-through, painted on the Obstacles layer so the ground shows underneath), ↑ = above the player. ? = not set yet: the map editor asks before you paint with it. Click a tile to change it.'),
               h('p', { class: 'muted' }, '○ walkable · × blocks movement · ☆ walkable and drawn above the player (tree tops, roofs). ♣ marks tall grass, caves or water where wild monsters appear. A = autotile, ▶ = animated. Darkened tiles are parts of an autotile block or later animation frames.')));
         }
       });

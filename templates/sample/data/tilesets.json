@@ -10,325 +10,389 @@
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": true,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": true
+        "over": true,
+        "layer": "above"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": true,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": true
+        "over": true,
+        "layer": "above"
       },
       {
         "pass": true,
         "enc": false,
-        "over": true
+        "over": true,
+        "layer": "above"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": true
+        "over": true,
+        "layer": "above"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
         "over": false,
         "auto": true,
-        "anim": 3
+        "anim": 3,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
         "over": false,
-        "auto": true
+        "auto": true,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       }
     ],
     "names": [
@@ -409,162 +473,194 @@
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": true,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "ground"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       },
       {
         "pass": false,
         "enc": false,
-        "over": false
+        "over": false,
+        "layer": "detail"
       }
     ],
     "names": [

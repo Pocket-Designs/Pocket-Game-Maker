@@ -35,7 +35,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.8` then `git push origin v0.9.8`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.9` then `git push origin v0.9.9`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -75,7 +75,9 @@ Each layer has its own properties:
 - **Hidden in the game**: not drawn when playing, but still blocks and triggers encounters (handy for invisible walls).
 - Editor-only: **Visible** (eye), **Locked** (padlock, stops painting), **Opacity**, plus **Dim other layers** (`D`) in the toolbar.
 
-**+ Add** inserts a new layer above the selected one, ▲/▼ reorder, **Delete** removes one (never below three). All of these can be undone. Maps from older versions keep their old behaviour.
+**+ Add** inserts a new layer above the selected one, ▲/▼ reorder, **Delete** removes one (down to a single layer). All of these can be undone. Maps from older versions keep their old behaviour.
+
+**Auto layer** (toolbar, on by default): every tileset tile knows its layer, **G** ground (grass, paths, floors), **O** objects on the ground (trees, rocks, fences: painted on the Obstacles layer so the grass shows through their see-through pixels) or **↑** above the player (tree tops, roofs). Picking a tile switches to its layer, and a multi-tile stamp such as the 2×2 tree puts each tile on its own layer. Tiles with no layer yet show a red **?** in the palette and must be given one before you can paint with them. Imported tilesets open a window with a best guess for every tile (solid = ground, see-through = objects) to check before you build maps. Change any tile's layer in **Database → Tilesets → Layer**.
 
 ### Map sizes
 

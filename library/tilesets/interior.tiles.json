@@ -155,7 +155,7 @@
       "pass": false,
       "enc": false,
       "over": false,
-      "layer": "ground"
+      "layer": "detail"
     },
     {
       "id": 17,
@@ -163,7 +163,7 @@
       "pass": false,
       "enc": false,
       "over": false,
-      "layer": "ground"
+      "layer": "detail"
     },
     {
       "id": 18,
@@ -171,7 +171,7 @@
       "pass": false,
       "enc": false,
       "over": false,
-      "layer": "ground"
+      "layer": "detail"
     },
     {
       "id": 19,

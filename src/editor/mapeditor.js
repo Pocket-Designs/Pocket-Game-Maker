@@ -268,6 +268,13 @@
         const tw = g.measureText(tag).width + 4;
         g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(x + 1, y + 1, tw, 12); g.fillStyle = '#ffd28a'; g.fillText(tag, x + 3, y + 2);
       });
+      // tiles with no layer yet get a small “?” — picking one asks which layer it goes on
+      if (tsd) for (let i = 0; i < this.cols * this.rows; i++) {
+        const f = tsd.flags[i]; if (parts[i] !== undefined || (f && f.layer)) continue;
+        const x = (i % this.cols) * S + S - 11, y = (Math.floor(i / this.cols) + 1) * S - 11;
+        g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = 'rgba(0,0,0,.75)'; g.fillRect(x, y, 10, 10); g.fillStyle = '#ff6b7a'; g.fillText('?', x + 5, y + 5.5);
+      }
       if (App.showPass && tsd) {
         g.font = 'bold ' + Math.max(10, S * .45) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         for (let i = 0; i < this.cols * this.rows; i++) {
@@ -295,7 +302,7 @@
       const set = ev => { const c = own !== undefined ? s : at(ev); this.brush = this.normRect(s.x, s.y, c.x, c.y); this.renderPalette(); };
       set(e);
       const mv = ev => set(ev);
-      const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); if (App.mode !== 'map') App.setMode('map'); if (App.tool === 'erase') App.setTool('pencil'); };
+      const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); if (App.mode !== 'map') App.setMode('map'); if (App.tool === 'erase') App.setTool('pencil'); this.autoLayer(); };
       window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
     },
 
@@ -319,6 +326,7 @@
         const li = m.layerInfo[App.layer] || {};
         if (li.locked) { UI.toast('The layer “' + li.name + '” is locked. Unlock it in the Layers panel to paint on it.'); return; }
         if (li.visible === false) { UI.toast('The layer “' + li.name + '” is hidden. Show it in the Layers panel to paint on it.'); return; }
+        if (App.tool !== 'erase' && !this.brushReady()) return;
         if (App.tool === 'pencil' || App.tool === 'erase') { this.pushUndo(); this.drag = { kind: 'paint' }; this.paintAt(c.x, c.y); }
         else if (App.tool === 'rect') { this.drag = { kind: 'rect', sx: c.x, sy: c.y }; }
         else if (App.tool === 'fill') { this.pushUndo(); this.floodFill(c.x, c.y); }
@@ -375,7 +383,7 @@
         this.pushUndo();
         const r = this.normRect(d.sx, d.sy, this.hover.x, this.hover.y);
         for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
-          this.setTile(x, y, this.brushTileAt(x - r.x, y - r.y));
+          this.setTile(x, y, this.brushTileAt(x - r.x, y - r.y), this.brushLayerAt(x - r.x, y - r.y));
         }
         this.redrawTiles(r.x, r.y, r.w, r.h); App.markDirty();
       }
@@ -407,15 +415,61 @@
       const own = (this.parts || {})[t];
       return own !== undefined ? own : t;
     },
-    setTile(x, y, t) {
+    setTile(x, y, t, L) {
       const m = App.map();
       if (x < 0 || y < 0 || x >= m.width || y >= m.height) return;
-      m.layers[App.layer][y * m.width + x] = t;
+      m.layers[L === undefined ? App.layer : L][y * m.width + x] = t;
+    },
+    /* ---------- tile layers ---------- */
+    // Tiles of the current brush (palette indices, top-left first).
+    brushTiles() { const b = this.brush, out = []; for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) out.push((b.y + j) * this.cols + b.x + i); return out; },
+    // Which layer brush square (i, j) is painted on. With Auto layer on, a brush that mixes layers
+    // (e.g. a 2×2 tree: top half above the player, trunk on the objects layer) puts each tile on its own layer.
+    brushLayerAt(i, j) {
+      if (!App.autoLayer) return App.layer;
+      const ts = App.tileset(), m = App.map(), b = this.brush, flags = (ts && ts.flags) || [];
+      const first = flags[b.y * this.cols + b.x], f = flags[(b.y + (j % b.h)) * this.cols + b.x + (i % b.w)];
+      if (!f || !f.layer || !first || f.layer === first.layer) return App.layer;
+      const L = MF.Layers.layerForRole(m, f.layer), li = (m.layerInfo || [])[L];
+      return L < 0 || !li || li.locked || li.visible === false ? App.layer : L;
+    },
+    // A tile was chosen: make sure it has a layer (ask if not), then switch to that layer.
+    async autoLayer() {
+      const ts = App.tileset(), m = App.map();
+      if (!ts || !m || !this.tsImg) return true;
+      const tiles = this.brushTiles(), parts = this.parts || {};
+      TileLayers.ensureFlags(ts, this.cols * this.rows);
+      const unset = tiles.filter(t => parts[t] === undefined && !ts.flags[t].layer);
+      if (unset.length) {
+        if (this._asking) return false;
+        this._asking = true;
+        const role = await TileLayers.ask(ts, this.tsImg, unset, this.cols).finally(() => { this._asking = false; });
+        this.renderPalette();
+        if (!role) { UI.toast('Choose a layer for this tile before painting with it.'); return false; }
+      }
+      if (!App.autoLayer) return true;
+      const role = (ts.flags[parts[tiles[0]] !== undefined ? parts[tiles[0]] : tiles[0]] || {}).layer;
+      const L = MF.Layers.layerForRole(m, role);
+      if (L < 0) { UI.toast('This map has no layer for “' + TileLayers.roleName(role) + '” tiles. Add one in the Layers panel.'); return true; }
+      if (L !== App.layer) {
+        App.setLayer(L, true);
+        UI.toast(TileLayers.roleName(role) + ' tile → painting on layer ' + (L + 1) + ' (' + ((m.layerInfo[L] || {}).name || '') + ')');
+      }
+      return true;
+    },
+    // Painting with a brush whose tiles have no layer yet? Ask first (returns false to stop the stroke).
+    brushReady() {
+      const ts = App.tileset(); if (!ts || !this.tsImg) return true;
+      const parts = this.parts || {};
+      TileLayers.ensureFlags(ts, this.cols * this.rows);
+      if (!this.brushTiles().some(t => parts[t] === undefined && !ts.flags[t].layer)) return true;
+      this.autoLayer();
+      return false;
     },
     paintAt(x, y) {
       if (App.tool === 'erase') { this.setTile(x, y, -1); this.redrawTiles(x, y, 1, 1); App.markDirty(); return; }
       const b = this.brush;
-      for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) this.setTile(x + i, y + j, this.brushTileAt(i, j));
+      for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) this.setTile(x + i, y + j, this.brushTileAt(i, j), this.brushLayerAt(i, j));
       this.redrawTiles(x, y, b.w, b.h); App.markDirty();
     },
     floodFill(x, y) {
@@ -438,7 +492,7 @@
       const m = App.map();
       for (let L = App.layer; L >= 0; L--) {
         const t = m.layers[L][y * m.width + x];
-        if (t >= 0) { this.brush = { x: t % this.cols, y: Math.floor(t / this.cols), w: 1, h: 1 }; this.renderPalette(); if (App.tool !== 'pencil') App.setTool('pencil'); return; }
+        if (t >= 0) { this.brush = { x: t % this.cols, y: Math.floor(t / this.cols), w: 1, h: 1 }; this.renderPalette(); if (App.tool !== 'pencil') App.setTool('pencil'); this.autoLayer(); return; }
       }
     },
 

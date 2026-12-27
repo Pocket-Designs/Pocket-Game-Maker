@@ -67,12 +67,22 @@
       const ok = await UI.modal({ title: 'Add as tilesets?', size: 'small', body, buttons: [{ label: 'Not now', value: false }, { label: 'Add to Database', primary: true, value: true }] });
       App._suppressDirty = false;
       if (!ok) return;
-      fresh.forEach(rel => {
+      const added = fresh.map(rel => {
         const name = rel.split('/').pop().replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        P.tilesets.push({ id: UI.slug(name, P.tilesets.map(t => t.id)), name, image: rel, tileSize: +o.tileSize || 16, flags: [], animSpeed: 300 });
+        const ts = { id: UI.slug(name, P.tilesets.map(t => t.id)), name, image: rel, tileSize: +o.tileSize || 16, flags: [], animSpeed: 300 };
+        P.tilesets.push(ts);
+        return ts;
       });
       App.markDirty();
-      UI.toast('Added ' + fresh.length + ' tileset' + (fresh.length > 1 ? 's' : '') + '. Set which tiles block the player in Database → Tilesets.');
+      // Every tile needs a layer before it is painted: check the best guesses now.
+      await UI.refreshAssets('tilesets');
+      let unset = 0;
+      for (const ts of added) {
+        const ok = await TileLayers.setup(ts, { title: 'Which layer does each tile go on? · ' + ts.name, saveLabel: 'Use these layers', cancelLabel: 'Decide later',
+          intro: 'Before you build maps with ' + ts.name + ', choose which map layer each tile goes on. Ground tiles fill the square; objects such as trees and rocks go on the layer above so the ground still shows through their see-through pixels.' });
+        if (!ok) unset++;
+      }
+      UI.toast('Added ' + added.length + ' tileset' + (added.length > 1 ? 's' : '') + '. ' + (unset ? 'Tiles without a layer will ask for one when you pick them. ' : '') + 'Set which tiles block the player in Database → Tilesets.');
     },
     KINDS
   };

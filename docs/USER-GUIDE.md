@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.8 · 27 December 2026 · Pocket-Designs
+Version 0.9.9 · 27 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.8.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.9.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -55,7 +55,7 @@ The editor has five areas: a toolbar across the top, the tileset and map list on
 
 | Area | Where | What it's for |
 | --- | --- | --- |
-| Toolbar | Top | Project buttons (New, Open, Save), the **Map / Events / Height** mode switch, painting tools, the layer you are painting on, Dim other layers, Passability and Grid toggles, zoom, Assets (the free asset library), Import (your own files), Export, **Database** and **▶ Playtest**. |
+| Toolbar | Top | Project buttons (New, Open, Save), the **Map / Events / Height** mode switch, painting tools, the layer you are painting on, Auto layer, Dim other layers, Passability and Grid toggles, zoom, Assets (the free asset library), Import (your own files), Export, **Database** and **▶ Playtest**. |
 | Tileset palette | Left, top | The tiles of the current map's tileset. Click one to paint with it, or drag across several to paint a block of tiles. |
 | Layers panel | Left, middle | The map's layers, top layer first. Click one to paint on it; use the eye and padlock to hide or lock it; add, reorder, delete and change layer settings with the buttons underneath (section 3). |
 | Maps list | Left, bottom | Every map in the project with its size. The start map has a ★. Click to open a map; right-click to rename, duplicate, reorder or delete it. － deletes the selected map and **＋** adds a new map. |
@@ -94,6 +94,24 @@ New maps start with these three layers:
 | 1. Ground | Grass, paths, floors | Always walkable | No | Where the tile is marked ♣ |
 | 2. Obstacles | Walls, trees, boulders, fences, water, furniture | Always blocks | No | Never |
 | 3. Grass & overhead | Tall grass, flowers, tree tops, roof edges | Always walkable | Yes | Where the tile is marked ♣ |
+
+**Auto layer: the right layer for each tile**
+
+Every tile in a tileset knows which layer it belongs on:
+
+- **G Ground**: tiles that fill the whole square, such as grass, paths, floors, water and walls. They go on layer 1.
+- **O Objects**: see-through objects that sit on the ground, such as trees, rocks, fences, signs and furniture. They go on the Obstacles layer, so the grass still shows through around them.
+- **↑ Above the player**: tree tops, roofs and the top of a lamp post. They go on the layer drawn over the player.
+
+With **Auto layer** ticked in the toolbar (it is on to start with), picking a tile in the palette, or right-clicking a tile on the map, switches to its layer for you. A message at the bottom says which layer you are now painting on. If you pick a block of tiles that belong on different layers, such as the 2×2 big tree, each tile goes on its own layer: the top half above the player and the trunk on the Obstacles layer. Untick Auto layer to choose every layer yourself.
+
+Painting an object tile on the Ground layer replaces the grass under it, so its see-through corners show the dark background. Auto layer stops that happening.
+
+Tiles with no layer yet, such as tiles in a tileset you imported and haven't set up, show a small red **?** in the palette. When you pick one, a window asks which layer it goes on and suggests one. You can't paint with the tile until you choose. Your choice is saved with the tileset, so you are only asked once. Tick *Also give every other tile…* to set the rest of the tileset to its suggested layers at the same time. You can change any tile's layer later in **Database → Tilesets → Layer** (section 5).
+
+![Picking a tile with no layer asks which layer it goes on, with Objects suggested for a see-through tree](images/user-guide/28-picking-a-tile-with-no-layer-asks-whic.png)
+
+The free tilesets already have every tile's layer set. Projects made in older versions pick up those layers from the asset library when you open them.
 
 Small coloured badges under each layer's name show its settings at a glance: green **Walkable**, red **Blocks**, blue **▲ Above**, and ♣ when it has wild encounters.
 
@@ -506,6 +524,7 @@ Every item also has a **Price**, a description, and whether it can be used **in 
 A tileset is an image cut into a grid of square tiles. Set its **Tile size** in pixels (16, 24, 32 or 48), choose or import the **Image**, set the **Animation speed** for any animated tiles (milliseconds per frame; 300 is a gentle ripple), then flag each tile:
 
 - **Passability mode**: click a tile to cycle ○ walkable → × blocked → ☆ walkable and drawn above the player.
+- **Layer mode**: click a tile to cycle **G** ground → **O** objects on the ground → **↑** above the player. This is the layer the map editor switches to when you pick the tile (see Auto layer in section 3). A red **?** means the tile has no layer yet. **Set tile layers…** opens the whole tileset in a larger window with a best guess for every tile that has none. Use **Guess all again** there to start over from the image.
 - **Encounter tiles mode**: click a tile to toggle ♣. Wild monsters appear on these, such as tall grass, cave floor or water.
 - **Autotiles & animation mode:** click a tile to make it an autotile, an animated tile, or both.
   - **Autotile:** the tile you click is the top-left of a block 2 tiles wide and 3 tall, laid out like RPG Maker's A2 autotiles: the top row is a preview tile and the inside corners, and the 2×2 tiles below are a patch with its edges and corners. RPG Maker A2 autotiles can be used as they are.
@@ -631,7 +650,9 @@ The sample game opens with a short story over a night sky, and its ending list h
 
 ## 6. Importing your own art
 
-To add your own files, click **Import** in the toolbar (or **File → Import Assets…**, `Ctrl+I`). The Import window has a card for each kind of file: tilesets, characters, monster pictures, battle backgrounds, pictures, music, sound effects and text. Each card shows how many are already in the project. Click **Import…** on a card and choose one or more files. They're copied into the project's `assets` folder, so the originals stay where they are, and each is added to Database → Credits as Custom, ready for you to fill in where it came from and its licence. When you import tileset images, Pocket-Game-Maker offers to add them to Database → Tilesets straight away; pick the tile size and click **Add to Database**. The Asset Library window has an **Import your own…** button that does the same for the kind you're looking at.
+To add your own files, click **Import** in the toolbar (or **File → Import Assets…**, `Ctrl+I`). The Import window has a card for each kind of file: tilesets, characters, monster pictures, battle backgrounds, pictures, music, sound effects and text. Each card shows how many are already in the project. Click **Import…** on a card and choose one or more files. They're copied into the project's `assets` folder, so the originals stay where they are, and each is added to Database → Credits as Custom, ready for you to fill in where it came from and its licence. When you import tileset images, Pocket-Game-Maker offers to add them to Database → Tilesets straight away; pick the tile size and click **Add to Database**. A window then shows every tile with the layer it goes on: **G** ground, **O** objects or **↑** above the player. Each tile starts with a best guess from the image: solid tiles are Ground and tiles with see-through pixels are Objects. Click any tile that's wrong to change it, then click **Use these layers**. If you click **Decide later**, the map editor asks for each tile's layer the first time you pick it. The Asset Library window has an **Import your own…** button that does the same for the kind you're looking at.
+
+![After importing a tileset, check each tile's layer: G ground, O objects, ↑ above the player](images/user-guide/29-after-importing-a-tileset-check-each-ti.png)
 
 Every image setting also has a dropdown of the files already in the project and its own **Import…** button, which imports and selects the file in one go. Importing a file with the same name as an existing one replaces it everywhere it's used. Use PNG files with transparent backgrounds. Music and sound settings work the same way, with MP3 or FLAC files.
 
@@ -715,7 +736,7 @@ There are two kinds of file:
 
 ![Every art template, shown larger: tileset, autotile block, character, tall character, monster, furniture, clothes and battle background](images/user-guide/17-every-art-template-shown-larger-tileset.png)
 
-Animated tiles and autotiles are set up after importing, in **Database → Tilesets**: select the first frame (or the top-left square of an autotile) and set **Frames**, or tick **Autotile**. Whether a square blocks the player, has wild monsters or is drawn above the player is also set there, not in the picture.
+Animated tiles and autotiles are set up after importing, in **Database → Tilesets**: select the first frame (or the top-left square of an autotile) and set **Frames**, or tick **Autotile**. Whether a square blocks the player, has wild monsters, is drawn above the player or which layer it goes on is also set there, not in the picture. Leave the background of trees, rocks and other objects see-through (transparent) so the ground shows around them, and their layer is guessed as Objects when you import the tileset.
 
 ![tileset-guide.png: the tileset template with every square numbered, showing where plain tiles, animation frames and autotile blocks go](images/user-guide/18-tileset-guide-png-the-tileset-template-w.png)
 

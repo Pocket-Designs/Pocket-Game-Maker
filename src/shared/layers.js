@@ -70,7 +70,38 @@
     return L >= 2 || !!(tileFlags && tileFlags.over);
   }
 
-  const Layers = { MIN_LAYERS, DEFAULTS, LEGACY, COLLISION, ENCOUNTERS, defaults, newLayerInfo, migrate, cellFlags, drawsAbove };
+  /* Tile layers: each tileset tile says which kind of layer it belongs on (tileset.flags[i].layer):
+   *   'ground' — floors, grass, paths, water: fills the whole square (layer 1)
+   *   'detail' — trees, rocks, fences, furniture: see-through objects that sit on the ground (the Obstacles layer)
+   *   'above'  — tree tops, roofs, lamp tops: drawn over the player (the overhead layer)
+   * The map editor uses this to pick the right layer when a tile is chosen. */
+  const TILE_LAYERS = [['ground', 'Ground'], ['detail', 'Objects (on the ground)'], ['above', 'Above the player']];
+  const TILE_LAYER_MARK = { ground: 'G', detail: 'O', above: '↑' };
+  // Which of this map's layers a tile layer goes on (-1 if the map has nothing suitable).
+  function layerForRole(map, role) {
+    const info = (map && map.layerInfo) || [];
+    const n = (map && map.layers ? map.layers.length : info.length) || 0;
+    if (!n || !role) return -1;
+    if (role === 'ground') return 0;
+    if (role === 'above') {
+      for (let i = 1; i < n; i++) if (info[i] && info[i].above) return i;
+      return n > 1 ? n - 1 : -1;
+    }
+    // detail: the first blocking layer above the ground, else the first layer above the ground that is not drawn over the player
+    for (let i = 1; i < n; i++) if (info[i] && info[i].collision === 'block' && !info[i].above) return i;
+    for (let i = 1; i < n; i++) if (info[i] && !info[i].above) return i;
+    return n > 1 ? 1 : -1;
+  }
+  // A best guess for a tile's layer. `opaque` = every pixel of the tile is solid (true/false), or null if unknown.
+  function guessTileLayer(flag, opaque) {
+    const f = flag || {};
+    if (f.over) return 'above';
+    if (opaque === true) return 'ground';
+    if (opaque === false) return 'detail';
+    return f.pass === false ? 'detail' : 'ground';
+  }
+
+  const Layers = { MIN_LAYERS, DEFAULTS, LEGACY, COLLISION, ENCOUNTERS, TILE_LAYERS, TILE_LAYER_MARK, defaults, newLayerInfo, migrate, cellFlags, drawsAbove, layerForRole, guessTileLayer };
   if (root.MF) root.MF.Layers = Layers;
   if (typeof module !== 'undefined' && module.exports) module.exports = Layers;
 })(typeof window !== 'undefined' ? window : globalThis);
