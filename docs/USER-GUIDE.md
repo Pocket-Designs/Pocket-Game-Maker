@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.9 · 27 December 2026 · Pocket-Designs
+Version 0.9.12 · 27 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.9.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.12.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -45,7 +45,24 @@ The folder must not already exist with files in it. Leave Include the free asset
 
 - **Open project…** (`Ctrl+O`): pick your game's folder, the one named after its title.
 - **Save** (`Ctrl+S`): writes everything to disk. The bottom-right of the window shows **● Unsaved changes** in orange until you save.
+- **Autosave:** the project also saves itself a few seconds after your last change (every 15 seconds to start with). The bottom-right corner shows **Autosave: every 15 seconds · last saved** and the time. Click it, or choose **File → Autosave Settings…**, to:
+  - turn autosave on or off;
+  - choose how often: every 5, 10, 15 or 30 seconds, every minute, or every 2 or 5 minutes;
+  - also save before every playtest, and when you switch to another program.
+  
+  Autosave waits while a window is half-way through a change (for example a dialog you might still cancel), and saves as soon as you close it. These settings belong to your computer, not the project, so they apply to every project. The **Game saving options…** button in the same window opens your game's own saving settings (see *Saving* in section 5).
 - If you close the window with unsaved changes, Pocket-Game-Maker asks before quitting.
+
+### Help inside the app
+
+Click **? Help** in the toolbar, press `F1`, or choose **Help → User Guide & Tips…** to open the Help window. It has two tabs:
+
+- **💡 Tips:** short tips on painting, events, saving, shortcuts and art.
+- **📖 User Guide:** this guide, with its pictures. The contents list on the left jumps to any section, and the search box finds words in the guide. Press `Enter` to go to the next match.
+
+The **Tips** section at the bottom of the inspector shows a few of the tips and has a button to open the rest.
+
+![The Help window: the User Guide with its contents and search](images/user-guide/31-the-help-window-the-user-guide.png)
 
 ## 2. The editor window
 
@@ -55,13 +72,13 @@ The editor has five areas: a toolbar across the top, the tileset and map list on
 
 | Area | Where | What it's for |
 | --- | --- | --- |
-| Toolbar | Top | Project buttons (New, Open, Save), the **Map / Events / Height** mode switch, painting tools, the layer you are painting on, Auto layer, Dim other layers, Passability and Grid toggles, zoom, Assets (the free asset library), Import (your own files), Export, **Database** and **▶ Playtest**. |
+| Toolbar | Top | Project buttons (New, Open, Save), **↶ Undo** and **↷ Redo**, the **Map / Events / Height** mode switch, painting tools, the layer you are painting on, Auto layer, Dim other layers, Passability and Grid toggles, zoom, Assets (the free asset library), Import (your own files), **? Help** (tips and this guide), **Title & Credits**, **Scenes**, Export, **Database** and **▶ Playtest**. |
 | Tileset palette | Left, top | The tiles of the current map's tileset. Click one to paint with it, or drag across several to paint a block of tiles. |
 | Layers panel | Left, middle | The map's layers, top layer first. Click one to paint on it; use the eye and padlock to hide or lock it; add, reorder, delete and change layer settings with the buttons underneath (section 3). |
 | Maps list | Left, bottom | Every map in the project with its size. The start map has a ★. Click to open a map; right-click to rename, duplicate, reorder or delete it. － deletes the selected map and **＋** adds a new map. |
 | Map canvas | Centre | The map you are editing. Hold `Ctrl` and scroll the mouse wheel to zoom. |
 | Inspector | Right | In Map mode: the map's properties (name, size, tileset, battle background), its music, its map edges and its wild-encounter table. In Events mode with an event selected: that event's name, position and a summary of each page. |
-| Status bar | Bottom | The tile under the mouse (X, Y, layer, tile number, passable or blocked, encounters, event name) and whether you have unsaved changes. |
+| Status bar | Bottom | The tile under the mouse (X, Y, layer, tile number, passable or blocked, encounters, event name), whether you have unsaved changes, and the Autosave setting (click it to change it). |
 
 The light-blue square marked **S** on the map is where the player starts a new game.
 
@@ -79,7 +96,7 @@ Map mode (`M`) is where you paint the world. Pick tiles in the palette, choose a
 | ⌫ Erase | `X` | Clears one tile on the current layer. |
 | Right-click |  | Picks up the tile under the mouse (an eyedropper) and switches to the Pencil. |
 
-Undo with `Ctrl+Z` and redo with `Ctrl+Y`. Pocket-Game-Maker remembers the last 100 changes, including fills and map resizes.
+Undo with the **↶ Undo** button in the top bar or `Ctrl+Z`, and redo with **↷ Redo** or `Ctrl+Y`. Pocket-Game-Maker remembers the last 100 changes, including fills and map resizes. The buttons are greyed out when there is nothing to undo or redo, and pointing at one shows how many steps are left.
 
 ### Layers
 
@@ -583,7 +600,19 @@ For the credits and licence files, click **Import .txt / .md…** to bring in a 
 
 ### The title screen and Options
 
-In **Database → Menus & screens → Title screen** you can show the game's name or your own **logo** picture, add a subtitle and a background, choose where the menu sits and its **style** (a window, or plain words over the picture), and add a blinking **"Press any key"** line before the menu appears. Tick, rename and reorder the start menu's entries: **New Game, Continue, Load Game, Options, Replay Opening, Credits, Licence and Quit**.
+The quickest way in is the **Title & Credits** button in the toolbar, or **Scenes → Title Screen & Credits…** in the menu bar (`Ctrl+Shift+T`). It opens one window with everything for the start of the game:
+
+- **Title screen**: the settings below.
+- **Credits screen** and **Licence screen**: the screens players open from the start menu. The credits can be built automatically from Database → Credits, or come from your own text file.
+- **Credits at the end of the game**: buttons that open the ending scenes (where the credits roll and "The End" are set up) and the scenes before the title screen.
+- **Who made the assets**: opens Database → Credits, where you record each picture's, track's and sound's author and licence.
+- **▶ Playtest the title screen** starts a playtest so you can see your changes.
+
+The same settings are also in **Database → Menus & screens**.
+
+![The Title screen & credits window](images/user-guide/30-the-title-screen-credits-window.png)
+
+In **Database → Menus & screens → Title screen** (or the Title & Credits window) you can show the game's name or your own **logo** picture, add a subtitle and a background, choose where the menu sits and its **style** (a window, or plain words over the picture), and add a blinking **"Press any key"** line before the menu appears. Tick, rename and reorder the start menu's entries: **New Game, Continue, Load Game, Options, Replay Opening, Credits, Licence and Quit**.
 
 - **Continue** loads the latest save straight away, or (if you choose) asks which save to load. **Load Game** always asks.
 - **Options** lets players set the music and sound volume and the text speed (slow, normal, fast or instant). Their choices are kept on their own computer or phone. Options is also in the in-game menu.
@@ -591,7 +620,13 @@ In **Database → Menus & screens → Title screen** you can show the game's nam
 
 ### Saving
 
-**Database → Menus & screens → Saving** decides how players save:
+**Database → Menus & screens → Saving** decides how players save. Use any mix of the three kinds:
+
+- **With an action:** the Save entry in the in-game menu, or a save item in the bag.
+- **At a specific event:** a save point, or the **Save the game** command in any event.
+- **Automatically:** autosave in the game, when the player changes map, after a battle or every few minutes.
+
+The settings:
 
 - **Number of save slots:** 1 to 12. Tick **Ask before saving over a slot** to confirm overwrites.
 - **From the menu:** the in-game menu's **Save** entry (tick or untick From the in-game menu).
@@ -1165,6 +1200,8 @@ The store images are drawn from your key art, title and first three monsters: St
 | Key | Action |
 | --- | --- |
 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | New project / Open project / Save |
+| `F1` | Help: tips and this User Guide |
+| `Ctrl+Shift+T` | Title screen & credits |
 | `F5` | Playtest |
 | `F9` | Database |
 | `F10` | Asset Library |

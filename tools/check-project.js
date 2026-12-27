@@ -31,6 +31,8 @@ const NEED = [
   ['build/icon.png', 1, 'the Linux icon'],
   ['build/icon-1024.png', 1, 'the macOS icon'],
   ['build/adhoc-sign.js', 1, 'the macOS signing step for unsigned builds'],
+  ['docs/USER-GUIDE.md', 1, 'the User Guide (shown in the Help window)'],
+  ['docs/images/user-guide', 20, 'the User Guide\'s pictures'],
   ['LICENSE', 1, 'the licence'],
   ['THIRD-PARTY-NOTICES.md', 1, 'third-party notices'],
   ['test/engine.test.js', 1, 'the tests']

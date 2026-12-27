@@ -1,7 +1,7 @@
 {
   "name": "pocket-game-maker",
   "productName": "Pocket-Game-Maker",
-  "version": "0.9.9",
+  "version": "0.9.12",
   "description": "A game maker for monster-taming and monster-capturing RPGs.",
   "homepage": "https://github.com/Pocket-Designs/pocket-game-maker",
   "main": "main.js",
@@ -31,6 +31,10 @@
     "test:features": "electron test/features-main.js",
     "test:view25": "electron test/view25-main.js",
     "test:tilelayers": "electron test/tilelayers-main.js",
+    "test:history": "electron test/history-main.js",
+    "test:title": "electron test/title-main.js",
+    "test:autosave": "electron test/autosave-main.js",
+    "test:help": "electron test/help-main.js",
     "dist:mac": "electron-builder --mac --publish never"
   },
   "devDependencies": {
@@ -52,6 +56,7 @@
       "lib/**/*",
       "src/**/*",
       "templates/**/*",
+      "docs/**/*",
       "package.json",
       "library/**/*"
     ],

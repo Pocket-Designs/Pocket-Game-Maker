@@ -267,6 +267,7 @@ function buildMenu() {
       { label: 'New Project…', accelerator: 'CmdOrCtrl+N', click: send('new') },
       { label: 'Open Project…', accelerator: 'CmdOrCtrl+O', click: send('open') },
       { label: 'Save Project', accelerator: 'CmdOrCtrl+S', click: send('save') },
+      { label: 'Autosave Settings…', click: send('autosave') },
       { type: 'separator' },
       { label: 'Open Project Folder', click: send('reveal') },
       { type: 'separator' },
@@ -288,6 +289,7 @@ function buildMenu() {
       { label: 'World Map', click: send('db:worldmap') }
     ] },
     { label: 'Scenes', submenu: [
+      { label: 'Title Screen && Credits…', accelerator: 'CmdOrCtrl+Shift+T', click: send('title') },
       { label: 'Opening && Ending Scenes…', accelerator: 'CmdOrCtrl+Shift+O', click: send('scenes') },
       { type: 'separator' },
       { label: 'Before the Title Screen…', click: send('scenes:opening') },
@@ -303,6 +305,7 @@ function buildMenu() {
     ] },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
     { label: 'Help', submenu: [
+      { label: 'User Guide && Tips…', accelerator: 'F1', click: send('help') },
       { label: 'Art Templates…', click: () => openArtTemplates() },
       { type: 'separator' },
       { label: 'About Pocket-Game-Maker', click: send('about') }
@@ -316,6 +319,13 @@ ipcMain.handle('app:forceClose', () => { allowClose = true; if (editorWin) edito
 ipcMain.handle('app:recent', () => readJSON(recentFile(), []).filter(p => fs.existsSync(path.join(p, 'project.json'))));
 ipcMain.handle('app:reveal', (e, p) => shell.openPath(p));
 ipcMain.handle('app:artTemplates', () => openArtTemplates());
+// The User Guide shown in the Help window: its Markdown text and the folder its pictures are in.
+ipcMain.handle('help:guide', () => {
+  const docs = path.join(__dirname, 'docs');
+  const f = path.join(docs, 'USER-GUIDE.md');
+  if (!fs.existsSync(f)) return null;
+  return { text: fs.readFileSync(f, 'utf8'), base: require('url').pathToFileURL(docs).href + '/' };
+});
 
 ipcMain.handle('project:new', async (e, opts) => {
   const r = await dialog.showOpenDialog(editorWin, { title: 'Choose a parent folder for the new project', properties: ['openDirectory', 'createDirectory'] });

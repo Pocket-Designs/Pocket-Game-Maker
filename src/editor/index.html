@@ -15,6 +15,10 @@
         <button data-act="open" title="Open project (Ctrl+O)">Open</button>
         <button data-act="save" title="Save project (Ctrl+S)" id="btn-save">Save</button>
       </div>
+      <div class="tb-group" id="history-seg">
+        <button data-act="undo" id="btn-undo" class="hist-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶ Undo</button>
+        <button data-act="redo" id="btn-redo" class="hist-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷ Redo</button>
+      </div>
       <div class="tb-group seg" id="mode-seg">
         <button data-mode="map" title="Paint tiles (M)">Map</button>
         <button data-mode="event" title="Place and edit events (E)">Events</button>
@@ -45,6 +49,8 @@
       <div class="tb-spacer"></div>
       <div class="tb-group">
         <button data-act="pixel" title="Pixel editor: draw a new tileset, character, monster, furniture or background (Ctrl+Shift+N)">Draw</button>
+        <button data-act="help" title="Tips and the User Guide (F1)">? Help</button>
+        <button data-act="title" title="Title screen &amp; credits: the start screen, its menu, the Credits and Licence screens (Ctrl+Shift+T)">Title &amp; Credits</button>
         <button data-act="scenes" title="Opening &amp; ending scenes: intro movies, story text, picture slides and the credits roll">Scenes</button>
         <button data-act="library" title="Free pixel-art asset library (F10)">Assets</button>
         <button data-act="import" title="Import your own images, music, sounds and text files (Ctrl+I)">Import</button>
@@ -87,6 +93,7 @@
       <span id="st-tile"></span>
       <span class="tb-spacer"></span>
       <span id="st-dirty"></span>
+      <span id="st-autosave" title="Click to change how often the project is saved automatically (File → Autosave Settings…)"></span>
     </footer>
   </div>
 
@@ -109,6 +116,8 @@
   <script src="layers-panel.js"></script>
   <script src="export.js"></script>
   <script src="importer.js"></script>
+  <script src="autosave.js"></script>
+  <script src="help.js"></script>
   <script src="pixel-editor.js"></script>
   <script src="scenes-editor.js"></script>
   <script src="heights-panel.js"></script>

@@ -416,72 +416,9 @@
       await UI.refreshAssets();
       const f = h('div', { class: 'db-form' });
       layout.appendChild(f);
-      // An on/off list of menu entries with editable names and ▲▼ to reorder.
-      const entryList = (list, note) => {
-        const box = h('div', { class: 'entry-list' });
-        const draw = () => {
-          clear(box);
-          list.forEach((e, i) => {
-            const cb = h('input', { type: 'checkbox', checked: !!e.on }); cb.addEventListener('change', () => { e.on = cb.checked; App.markDirty(); });
-            const nm = h('input', { type: 'text', value: e.label }); nm.addEventListener('input', () => { e.label = nm.value; App.markDirty(); });
-            box.appendChild(h('div', { class: 'entry-row' }, cb, nm, h('span', { class: 'muted entry-id' }, e.id),
-              h('button', { class: 'icon-btn', title: 'Move up', disabled: i === 0, onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; App.markDirty(); draw(); } }, '▲'),
-              h('button', { class: 'icon-btn', title: 'Move down', disabled: i === list.length - 1, onclick: () => { [list[i + 1], list[i]] = [list[i], list[i + 1]]; App.markDirty(); draw(); } }, '▼')));
-          });
-          if (note) box.appendChild(h('p', { class: 'muted' }, note));
-        };
-        draw();
-        return box;
-      };
-      // Pick a text file for credits or a licence: import one, write one here, and preview it.
-      const textChooser = (obj, key, defName) => {
-        const wrap = h('div');
-        const draw = async () => {
-          clear(wrap);
-          const files = App.assets.text || [];
-          const sel = h('select', null, h('option', { value: '' }, '(none)'), files.map(r => h('option', { value: r, selected: obj[key] === r }, r.split('/').pop())));
-          sel.addEventListener('change', () => { obj[key] = sel.value; App.markDirty(); draw(); });
-          const prev = h('pre', { class: 'text-preview' }, '…');
-          wrap.append(h('div', { class: 'asset-row' }, sel,
-            h('button', { class: 'small', onclick: async () => { const got = await UI.importAssets('text'); if (got.length) { obj[key] = got[0]; App.markDirty(); draw(); } } }, 'Import .txt / .md…'),
-            h('button', { class: 'small', onclick: async () => {
-              const bytes = obj[key] ? await window.api.readAsset(P.path, obj[key]) : null;
-              const ta = h('textarea', { rows: 16, style: { width: '100%', fontFamily: 'monospace' } }, bytes ? new TextDecoder().decode(bytes) : '');
-              const nm = { v: obj[key] ? obj[key].split('/').pop() : defName };
-              App._suppressDirty = true;
-              const ok = await UI.modal({ title: 'Write ' + defName, body: h('div', null, field('File name', nm, 'v'), ta, h('p', { class: 'muted' }, 'Plain text. Lines starting with # are headings and lines starting with - are list items.')), buttons: [{ label: 'Cancel', value: false }, { label: 'Save', primary: true, value: true }] });
-              App._suppressDirty = false;
-              if (!ok) return;
-              const rel = await window.api.writeText(P.path, nm.v, ta.value);
-              await UI.refreshAssets('text');
-              obj[key] = rel; P.credits[rel] = P.credits[rel] || { name: nm.v, origin: 'Written in Pocket-Game-Maker', author: '', licence: 'Not set', status: 'Custom' };
-              App.markDirty(); draw();
-            } }, obj[key] ? 'Edit…' : 'Write one…')), prev);
-          if (obj[key]) { const b = await window.api.readAsset(P.path, obj[key]); prev.textContent = b ? new TextDecoder().decode(b).slice(0, 1200) : '(file missing)'; }
-          else prev.textContent = '(no file chosen)';
-        };
-        draw();
-        return wrap;
-      };
-      const t = S.titleScreen, M = S.menus, terms = S.terms;
-      const credSrc = h('div');
-      const drawCred = () => { clear(credSrc); credSrc.append(field('Credits come from', t.credits, 'source', { type: 'select', options: [['auto', 'Automatic: built from Database → Credits'], ['file', 'My own credits file']], onChange: drawCred }),
-        t.credits.source === 'file' ? textChooser(t.credits, 'file', 'credits.txt') : h('p', { class: 'muted' }, 'Lists every image, track and sound with its author and licence, from the Credits tab.')); };
-      drawCred();
+      const entryList = DB.entryList, M = S.menus, terms = S.terms;
       f.append(h('h2', null, 'Menus & screens'), h('div', { class: 'id-line' }, 'The title (start) screen, the in-game menu, the bag, and the words your game uses.'),
-        section('Title screen',
-          row(field('Show the game title', t, 'showTitle', { type: 'checkbox' }), field('Subtitle (blank for none)', t, 'subtitle'), field('Text colour', t, 'textColour', { type: 'color', width: '110px' })),
-          row(UI.assetPicker('Background picture (blank = the default glow)', t, 'background', 'pictures'),
-            h('div', null, field('Menu position', t, 'menuPosition', { type: 'select', options: [['centre', 'Centre'], ['bottom', 'Bottom'], ['left', 'Left']] }),
-              h('p', { class: 'muted' }, 'Title music is set in Music & sounds.'))),
-          row(UI.assetPicker('Logo picture instead of the title text (optional)', t, 'logo', 'pictures'),
-            h('div', null, field('Menu style', t, 'menuStyle', { type: 'select', options: [['window', 'In a window'], ['plain', 'Plain text over the picture']] }),
-              field('Continue', t, 'continueMode', { type: 'select', options: [['latest', 'Loads the latest save straight away'], ['choose', 'Asks which save to load']] }))),
-          row(field('“Press any key” before the menu appears', t, 'pressStart', { type: 'checkbox', onChange: () => DB.draw() }), t.pressStart ? field('Words', t, 'pressStartText') : null),
-          h('div', { class: 'field' }, h('span', null, 'Start menu (tick to show, rename, ▲▼ to reorder)'), entryList(t.menu, 'Continue and Load Game are greyed out until there is a save. Options lets players change the music and sound volume and the text speed. Replay Opening only shows when the game has opening scenes (Scenes → Opening & Ending Scenes). Quit closes the game window.'))),
-        section('Credits screen', field('Heading', t.credits, 'heading'), credSrc),
-        section('Licence screen', field('Heading', t.licence, 'heading'), textChooser(t.licence, 'file', 'licence.txt'),
-          h('p', { class: 'muted' }, 'Your game\'s licence or terms, shown when the player picks Licence on the start menu. Turn the Licence entry on above.')),
+        ...DB.titleSections(S, () => DB.draw()),
         section('In-game menu (X / Esc while walking)', entryList(M.main, '{dex} is replaced by your word for the monster database below. Close is always available with X.'),
           field('Show money in the menu', M, 'showMoney', { type: 'checkbox' })),
         DB.savingSection(S),
@@ -495,6 +432,120 @@
           h('p', { class: 'muted' }, 'Give a monster a walking sprite in Monsters → Sprites to use a proper walking animation; otherwise its front picture hops along behind the player.')),
         DB.optionalFeatures(S));
     },
+    // An on/off list of menu entries with editable names and ▲▼ to reorder.
+    entryList(list, note) {
+      const box = h('div', { class: 'entry-list' });
+      const draw = () => {
+        clear(box);
+        list.forEach((e, i) => {
+          const cb = h('input', { type: 'checkbox', checked: !!e.on }); cb.addEventListener('change', () => { e.on = cb.checked; App.markDirty(); });
+          const nm = h('input', { type: 'text', value: e.label }); nm.addEventListener('input', () => { e.label = nm.value; App.markDirty(); });
+          box.appendChild(h('div', { class: 'entry-row' }, cb, nm, h('span', { class: 'muted entry-id' }, e.id),
+            h('button', { class: 'icon-btn', title: 'Move up', disabled: i === 0, onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; App.markDirty(); draw(); } }, '▲'),
+            h('button', { class: 'icon-btn', title: 'Move down', disabled: i === list.length - 1, onclick: () => { [list[i + 1], list[i]] = [list[i], list[i + 1]]; App.markDirty(); draw(); } }, '▼')));
+        });
+        if (note) box.appendChild(h('p', { class: 'muted' }, note));
+      };
+      draw();
+      return box;
+    },
+    // Pick a text file for credits or a licence: import one, write one here, and preview it.
+    textChooser(obj, key, defName) {
+      const P = App.proj;
+      const wrap = h('div');
+      const draw = async () => {
+        clear(wrap);
+        const files = App.assets.text || [];
+        const sel = h('select', null, h('option', { value: '' }, '(none)'), files.map(r => h('option', { value: r, selected: obj[key] === r }, r.split('/').pop())));
+        sel.addEventListener('change', () => { obj[key] = sel.value; App.markDirty(); draw(); });
+        const prev = h('pre', { class: 'text-preview' }, '…');
+        wrap.append(h('div', { class: 'asset-row' }, sel,
+          h('button', { class: 'small', onclick: async () => { const got = await UI.importAssets('text'); if (got.length) { obj[key] = got[0]; App.markDirty(); draw(); } } }, 'Import .txt / .md…'),
+          h('button', { class: 'small', onclick: async () => {
+            const bytes = obj[key] ? await window.api.readAsset(P.path, obj[key]) : null;
+            const ta = h('textarea', { rows: 16, style: { width: '100%', fontFamily: 'monospace' } }, bytes ? new TextDecoder().decode(bytes) : '');
+            const nm = { v: obj[key] ? obj[key].split('/').pop() : defName };
+            App._suppressDirty = true;
+            const ok = await UI.modal({ title: 'Write ' + defName, body: h('div', null, field('File name', nm, 'v'), ta, h('p', { class: 'muted' }, 'Plain text. Lines starting with # are headings and lines starting with - are list items.')), buttons: [{ label: 'Cancel', value: false }, { label: 'Save', primary: true, value: true }] });
+            App._suppressDirty = false;
+            if (!ok) return;
+            const rel = await window.api.writeText(P.path, nm.v, ta.value);
+            await UI.refreshAssets('text');
+            obj[key] = rel; P.credits[rel] = P.credits[rel] || { name: nm.v, origin: 'Written in Pocket-Game-Maker', author: '', licence: 'Not set', status: 'Custom' };
+            App.markDirty(); draw();
+          } }, obj[key] ? 'Edit…' : 'Write one…')), prev);
+        if (obj[key]) { const b = await window.api.readAsset(P.path, obj[key]); prev.textContent = b ? new TextDecoder().decode(b).slice(0, 1200) : '(file missing)'; }
+        else prev.textContent = '(no file chosen)';
+      };
+      draw();
+      return wrap;
+    },
+    // The Title screen, Credits screen and Licence screen settings, shared by Database → Menus & screens
+    // and the Title & Credits window. redraw() rebuilds whichever one is showing.
+    titleSections(S, redraw) {
+      const t = S.titleScreen;
+      const credSrc = h('div');
+      const drawCred = () => { clear(credSrc); credSrc.append(field('Credits come from', t.credits, 'source', { type: 'select', options: [['auto', 'Automatic: built from Database → Credits'], ['file', 'My own credits file']], onChange: drawCred }),
+        t.credits.source === 'file' ? DB.textChooser(t.credits, 'file', 'credits.txt') : h('p', { class: 'muted' }, 'Lists every image, track and sound with its author and licence, from the Credits tab.')); };
+      drawCred();
+      return [
+        section('Title screen',
+          row(field('Show the game title', t, 'showTitle', { type: 'checkbox' }), field('Subtitle (blank for none)', t, 'subtitle'), field('Text colour', t, 'textColour', { type: 'color', width: '110px' })),
+          row(UI.assetPicker('Background picture (blank = the default glow)', t, 'background', 'pictures'),
+            h('div', null, field('Menu position', t, 'menuPosition', { type: 'select', options: [['centre', 'Centre'], ['bottom', 'Bottom'], ['left', 'Left']] }),
+              h('p', { class: 'muted' }, 'Title music is set in Music & sounds.'))),
+          row(UI.assetPicker('Logo picture instead of the title text (optional)', t, 'logo', 'pictures'),
+            h('div', null, field('Menu style', t, 'menuStyle', { type: 'select', options: [['window', 'In a window'], ['plain', 'Plain text over the picture']] }),
+              field('Continue', t, 'continueMode', { type: 'select', options: [['latest', 'Loads the latest save straight away'], ['choose', 'Asks which save to load']] }))),
+          row(field('“Press any key” before the menu appears', t, 'pressStart', { type: 'checkbox', onChange: redraw }), t.pressStart ? field('Words', t, 'pressStartText') : null),
+          h('div', { class: 'field' }, h('span', null, 'Start menu (tick to show, rename, ▲▼ to reorder)'), DB.entryList(t.menu, 'Continue and Load Game are greyed out until there is a save. Options lets players change the music and sound volume and the text speed. Replay Opening only shows when the game has opening scenes (Scenes → Opening & Ending Scenes). Quit closes the game window.'))),
+        section('Credits screen', field('Heading', t.credits, 'heading'), credSrc),
+        section('Licence screen', field('Heading', t.licence, 'heading'), DB.textChooser(t.licence, 'file', 'licence.txt'),
+          h('p', { class: 'muted' }, 'Your game\'s licence or terms, shown when the player picks Licence on the start menu. Turn the Licence entry on above.'))
+      ];
+    },
+    /* The Title & Credits window (top bar button, Scenes menu): the start screen, the Credits and
+     * Licence screens it opens, and shortcuts to the end-of-game credits roll and the asset credits list. */
+    async openTitle() {
+      if (UI.anyModal()) return UI.toast('Close the open window first');
+      const P = App.proj, S = P.system;
+      Object.assign(S, MF.Config.withDefaults(S));
+      await UI.refreshAssets();
+      const body = h('div', { class: 'db-form title-credits' });
+      let win = null;
+      const then = fn => () => { if (win) win.close(true); setTimeout(fn, 50); };
+      const draw = () => {
+        const sc = body.closest('.modal-body') || body, top = sc.scrollTop;
+        clear(body);
+        body.append(
+          h('p', { class: 'muted', style: { marginTop: 0 } }, 'The screen players see when the game starts, and the Credits and Licence screens they can open from its menu. Changes save with the project.'),
+          h('div', { class: 'row', style: { marginBottom: '8px' } },
+            h('button', { class: 'small', title: 'Start a playtest at the title screen to see your changes (F5)', onclick: () => App.playtest() }, '▶ Playtest the title screen')),
+          ...DB.titleSections(S, draw),
+          section('Credits at the end of the game',
+            h('p', { class: 'muted', style: { marginTop: 0 } }, 'The scrolling credits roll and "The End" are part of the ending scenes, played when an event uses "Play the ending".'),
+            h('div', { class: 'row' },
+              h('button', { class: 'small', onclick: then(() => ScenesEditor.open('ending')) }, 'Edit the ending & credits roll…'),
+              h('button', { class: 'small', onclick: then(() => ScenesEditor.open('opening')) }, 'Edit the scenes before the title screen…'))),
+          section('Who made the assets',
+            h('p', { class: 'muted', style: { marginTop: 0 } }, 'The automatic credits list every picture, track and sound with its author and licence. Fill these in under Database → Credits.'),
+            h('button', { class: 'small', onclick: then(() => DB.open('credits')) }, 'Open the credits list…')));
+        sc.scrollTop = top;
+      };
+      draw();
+      win = UI.modal({ title: 'Title screen & credits', size: 'large', body, buttons: [{ label: 'Done', primary: true, value: true }] });
+      return win;
+    },
+    // Database → Menus & screens, scrolled to the Saving section (from the Autosave window).
+    async openSaving() {
+      DB.open('menus');
+      for (let i = 0; i < 40; i++) {
+        const lg = [...document.querySelectorAll('.modal .db-form legend')].find(l => l.textContent === 'Saving');
+        if (lg) { lg.parentNode.scrollIntoView({ block: 'start' }); lg.parentNode.classList.add('flash'); setTimeout(() => lg.parentNode.classList.remove('flash'), 1600); return true; }
+        await new Promise(r => setTimeout(r, 50));
+      }
+      return false;
+    },
     // Saving: slots, autosave, and the ways players can save.
     savingSection(S) {
       const V = S.saving, P = App.proj, M = S.menus;
@@ -505,9 +556,9 @@
       return section('Saving',
         row(field('Save slots', V, 'slots', { type: 'number', min: 1, max: 12, width: '110px' }), field('Ask before saving over a slot', V, 'confirmOverwrite', { type: 'checkbox' })),
         h('div', { class: 'feature-box' },
-          h('b', null, 'Ways to save'),
+          h('b', null, 'Ways players can save (use any mix of them)'),
+          h('div', { class: 'save-way' }, 'With an action'),
           field('From the in-game menu (the Save entry)', saveEntry, 'on', { type: 'checkbox', onChange: draw }),
-          h('div', { class: 'feature-detail muted' }, 'Save points: ' + points + ' on your maps. Right-click a square in Events mode → Quick event → Save point (a bed, a diary or a save crystal; it can heal the party too), or use the “Save the game” command in any event.'),
           h('div', { class: 'feature-detail muted' }, 'From the bag: ' + (tools.length ? tools.map(i => i.name).join(', ') : 'no item yet') + '. ',
             h('button', { class: 'small', onclick: () => {
               const id = UI.slug('Journal', P.items.map(i => i.id));
@@ -515,7 +566,10 @@
               S.startingItems = S.startingItems || {}; S.startingItems[id] = 1;
               App.markDirty(); UI.toast('Added the Journal item (players start with one). Rename it in Items.'); draw();
             } }, '+ Add a “Journal” save item')),
-          field('Autosave', V, 'autosave', { type: 'checkbox', onChange: draw }),
+          h('div', { class: 'save-way' }, 'At a specific event'),
+          h('div', { class: 'feature-detail muted' }, 'Save points: ' + points + ' on your maps. Right-click a square in Events mode → Quick event → Save point (a bed, a diary or a save crystal; it can heal the party too), or use the “Save the game” command in any event.'),
+          h('div', { class: 'save-way' }, 'Automatically'),
+          field('Autosave in the game', V, 'autosave', { type: 'checkbox', onChange: draw }),
           V.autosave ? h('div', { class: 'feature-detail' },
             row(field('When the player moves to another map', V, 'autoOnMap', { type: 'checkbox' }), field('After winning a battle', V, 'autoAfterBattle', { type: 'checkbox' }),
               field('Every … minutes (0 = no)', V, 'autoMinutes', { type: 'number', min: 0, max: 120, width: '150px' })),

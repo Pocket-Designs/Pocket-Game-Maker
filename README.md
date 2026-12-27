@@ -35,7 +35,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.9` then `git push origin v0.9.9`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.12` then `git push origin v0.9.12`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -47,7 +47,7 @@ The builds are unsigned unless you add certificates as repository secrets (liste
 
 | Area | What it does |
 |---|---|
-| **Map mode** | Paint with Pencil, Rect, Fill, Erase on the layer selected in the **Layers** panel (see below). Drag in the tileset palette to pick a multi-tile stamp. Right-click the map to pick a tile. Ctrl+Z / Ctrl+Y undo/redo. |
+| **Map mode** | Paint with Pencil, Rect, Fill, Erase on the layer selected in the **Layers** panel (see below). Drag in the tileset palette to pick a multi-tile stamp. Right-click the map to pick a tile. **↶ Undo** / **↷ Redo** in the top bar, or Ctrl+Z / Ctrl+Y. |
 | **Height mode (2.5D)** | Raise the ground into hills, cliffs and ledges, add stairs, and drag ready-made shapes onto the map. See *2.5D: height levels and the tilted camera* below. |
 | **Events mode** | Double-click a tile to create an event, drag to move, Enter to edit, Ctrl+C then right-click to paste. Right-click → *Set player start here* or *Playtest from here*. |
 | **Inspector** | Map name, size (**Change size…**), tileset, battle background, **music**, **map edges** and the **wild encounter table** (monster, level range, weight, chance per step). Click a section's heading to fold it away. Tick **One at a time** to keep just one section open (opening one closes the others), or use **Expand all** / **Collapse all**. The editor remembers your choice. |
@@ -147,6 +147,16 @@ In **Database → Menus & screens → Bag pockets**, split the bag into pockets:
 ### World map
 
 **Database → World map** turns on a map of your game's world. Use one of the three ready-made maps (an island, a continent, an old parchment map), import a picture or draw one in the pixel editor. Click the picture to add a place and drag pins to move them; each place lists the game maps that count as "being there" and, optionally, where travelling there puts the player. Players open it from the menu (**Map**), a **Town Map** Tool item (**+ Add a Town Map item**), or the **Open a screen** event command. Places not yet visited can be shown as "???" or hidden, and **Travel** lets players go straight to places they have visited.
+
+### Help, tips and autosave
+
+- **? Help** in the toolbar (or `F1`, or Help → User Guide & Tips…) opens the tips and the full User Guide inside the app, with a contents list and search.
+- **Autosave** saves the project a few seconds after each change (every 15 seconds to start with). Click **Autosave** in the status bar, or File → Autosave Settings…, to turn it off, change how often, and choose whether to save before playtests and when you switch programs.
+- How players save in the game (with an action, at a specific event, or automatically) is in Database → Menus & screens → Saving.
+
+### Title screen & credits (Title & Credits button, or Scenes → Title Screen & Credits…, Ctrl+Shift+T)
+
+One window for the start of the game: the title screen (title or logo, subtitle, background, menu position and style, "Press any key", and the start menu's entries), the Credits and Licence screens it opens, buttons to the ending credits roll and the opening scenes, a link to the asset credits list (Database → Credits) and **▶ Playtest the title screen**. The same settings are also in Database → Menus & screens.
 
 ### Opening and ending scenes (Scenes → Opening & Ending Scenes…)
 

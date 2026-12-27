@@ -1,6 +1,6 @@
 # Pocket-Game-Maker file tree
 
-Version 0.9.9 · 27 December 2026 · Pocket-Designs
+Version 0.9.12 · 27 December 2026 · Pocket-Designs
 
 Every file and folder in the source, with what it's for. Folders full of pictures, music and sounds are shown as one line with how many files they hold. `node_modules/` (made by `npm install`) and `dist/` (made when building installers) aren't part of the source and aren't shown.
 
@@ -42,11 +42,13 @@ pocket-game-maker/
 │   └── README.txt                   # What's in the library
 ├── src/                             # The app's source code
 │   ├── editor/                      # The editor window
+│   │   ├── autosave.js              # Autosave of the project while you build
 │   │   ├── database.js              # Database window (monsters, moves, items, menus, world map…)
 │   │   ├── editor.css               # Editor styles
 │   │   ├── editor.js                # App: projects, toolbar actions, inspector, playtest
 │   │   ├── events.js                # Event editor and event commands
 │   │   ├── export.js                # Export window
+│   │   ├── help.js                  # Help window: tips and the User Guide
 │   │   ├── heights-panel.js         # Height mode (2.5D) and the 2.5D view settings
 │   │   ├── icon.png                 # App icon (by MJO-Art)
 │   │   ├── importer.js              # Import window
@@ -107,6 +109,7 @@ pocket-game-maker/
 │       ├── CREDITS.md
 │       └── project.json
 ├── test/                            # Tests
+│   ├── autosave-main.js             # Electron: autosave
 │   ├── cutscene-main.js             # Electron: cut scenes and movies
 │   ├── debugger-main.js             # Electron: playtest debugger
 │   ├── editing-main.js              # Electron: map editing
@@ -114,10 +117,13 @@ pocket-game-maker/
 │   ├── export-main.js               # Electron: exports the sample to every platform
 │   ├── exporter.test.js             # Exporter tests (npm test)
 │   ├── features-main.js             # Electron: 0.9.6 features (scenes, saving, pockets, world map)
+│   ├── help-main.js                 # Electron: Help window
+│   ├── history-main.js              # Electron: Undo / Redo buttons
 │   ├── home-main.js                 # Electron: decorating and wardrobe
 │   ├── pixel-editor-main.js         # Electron: pixel editor
 │   ├── smoke-main.js                # Electron: opens the editor and plays the sample
 │   ├── tilelayers-main.js           # Electron: tile layers and Auto layer
+│   ├── title-main.js                # Electron: Title & Credits window
 │   └── view25-main.js               # Electron: 2.5D
 ├── tools/                           # Generators and checks
 │   ├── check-project.js             # Checks every needed file is present (run first on GitHub)

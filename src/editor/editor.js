@@ -26,6 +26,7 @@
       $('#btn-add-map').addEventListener('click', () => App.addMap());
       $('#btn-del-map').addEventListener('click', () => App.proj && App.deleteMap(App.mapId));
       window.api.onMenu(ch => App.action(ch));
+      AutoSave.init();
       window.api.onCloseRequest(async () => {
         if (!App.dirty || await UI.confirm('Unsaved changes', 'You have unsaved changes. Quit without saving?', 'Quit without saving', true)) window.api.forceClose();
       });
@@ -40,7 +41,9 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.9 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.12 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'autosave') return AutoSave.settings();
+      if (a === 'help') return Help.open();
       if (!App.proj) return UI.toast('Open or create a project first');
       if (a === 'save') return App.save();
       if (a === 'playtest') return App.playtest();
@@ -50,6 +53,7 @@
       if (a === 'pixel') return PixelEditor.newPicture();
       if (a === 'pixelTileset') return PixelEditor.editTileset();
       if (a === 'library') return AssetLib.open();
+      if (a === 'title') return DB.openTitle();
       if (a === 'scenes' || a.startsWith('scenes:')) return ScenesEditor.open(a.split(':')[1]);
       if (a === 'export') return Export.open();
       if (a === 'undo') return MapEditor.undo();
@@ -107,7 +111,7 @@
     },
 
     markDirty() {
-      App.dirty = true;
+      App.dirty = true; App.changeSeq = (App.changeSeq || 0) + 1; App.lastChange = Date.now(); // AutoSave saves a few seconds after the last change
       const d = $('#st-dirty'); d.textContent = '● Unsaved changes'; d.className = 'dirty';
     },
     clearDirty() {
@@ -193,11 +197,15 @@
     },
     async save() {
       try {
+        const seq = App.changeSeq;
         await window.api.saveProject(App.proj.path, App.proj);
-        App.clearDirty(); UI.toast('Project saved');
+        if (App.changeSeq === seq) App.clearDirty();
+        AutoSave.lastSaved = Date.now(); AutoSave.failed = false; AutoSave.status();
+        UI.toast('Project saved');
       } catch (err) { UI.toast('Save failed: ' + (err.message || err), 'error'); }
     },
     async playtest(start) {
+      await AutoSave.beforePlaytest();
       const problems = App.validate();
       if (problems.length) {
         const go = await UI.modal({ title: 'Check before playtesting', body: h('ul', null, problems.map(p => h('li', null, p))),
@@ -362,7 +370,7 @@
       Object.values(App.proj.maps).forEach(o => Object.keys(o.edges || {}).forEach(d => { if (o.edges[d].mapId === id) delete o.edges[d]; }));
       if (S.start && S.start.mapId === id) { const t = App.proj.maps[others[0].id]; const p = App.walkableNear(t); S.start = { mapId: t.id, x: p.x, y: p.y, dir: 'down' }; }
       if (S.respawn && S.respawn.mapId === id) S.respawn = Object.assign({}, S.start);
-      MapEditor.undoStack = MapEditor.undoStack.filter(u => u.mapId !== id); MapEditor.redoStack = MapEditor.redoStack.filter(u => u.mapId !== id);
+      MapEditor.undoStack = MapEditor.undoStack.filter(u => u.mapId !== id); MapEditor.redoStack = MapEditor.redoStack.filter(u => u.mapId !== id); MapEditor.updateHistoryButtons();
       App.markDirty();
       App.selectMap(App.mapId === id ? others[0].id : App.mapId);
       UI.toast('Deleted "' + m.name + '"');
@@ -563,12 +571,8 @@
         h('p', { class: 'muted' }, 'Encounters only happen on tiles flagged as encounter tiles in the tileset (shown with a green tint when Passability is on). Wild battle size comes from Database → System.')));
 
       box.appendChild(sec('Tips', h('ul', { class: 'muted', style: { paddingLeft: '16px', margin: 0 } },
-        h('li', null, 'Right-click on the map picks a tile (Map mode) or opens the event menu (Events mode).'),
-        h('li', null, 'Each layer has its own settings (Layers panel, double-click a layer): walkable or blocking, drawn above the player, wild encounters. If any layer blocks a square, it is blocked.'),
-        h('li', null, 'Height mode (H): raise the ground into hills, cliffs and ledges for a 2.5D look, and drag ready-made shapes onto the map.'),
-        h('li', null, 'Shortcuts: B/R/F/X tools, 1–9 layers, D dim other layers, M/E/H modes, P passability, + / − zoom, Ctrl+Z/Y undo/redo. In a playtest: F9 debugger, F10 event overlay.'),
-        h('li', null, 'Events mode: right-click an empty square for quick events (treasure chest, item on the ground, sign, shopkeeper, exit / door, monster encounter area).'),
-        h('li', null, 'Need more tiles or sprites? Click Assets (F10) to add free pixel art from the asset library.'))));
+        App.TIPS.map(([, list]) => list[0]).map(t => h('li', null, t))),
+        h('button', { class: 'small', style: { marginTop: '6px' }, onclick: () => Help.open('tips') }, 'All tips & the User Guide…')));
     }
   };
 

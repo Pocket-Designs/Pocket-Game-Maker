@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   recent: () => ipcRenderer.invoke('app:recent'),
   reveal: p => ipcRenderer.invoke('app:reveal', p),
   artTemplates: () => ipcRenderer.invoke('app:artTemplates'),
+  helpGuide: () => ipcRenderer.invoke('help:guide'),
   pixelSave: (dir, rel, pngBase64, layers) => ipcRenderer.invoke('pixel:save', dir, rel, pngBase64, layers),
   pixelLoad: (dir, rel) => ipcRenderer.invoke('pixel:load', dir, rel),
   pixelExists: (dir, rel) => ipcRenderer.invoke('pixel:exists', dir, rel),
