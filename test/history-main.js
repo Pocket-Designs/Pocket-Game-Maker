@@ -1,0 +1,42 @@
+// Electron test for the ↶ Undo / ↷ Redo buttons in the top bar.
+// Run: xvfb-run -a npx electron --no-sandbox test/history-main.js <outDir>
+const { app, BrowserWindow } = require('electron');
+const fs = require('fs'), path = require('path'), os = require('os');
+const OUT = path.resolve(process.argv[process.argv.length - 1].endsWith('history-main.js') ? 'history-out' : process.argv[process.argv.length - 1]);
+fs.mkdirSync(OUT, { recursive: true });
+const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'mf-proj-'));
+fs.cpSync(path.join(__dirname, '..', 'templates', 'sample'), proj, { recursive: true });
+const errors = [];
+app.on('browser-window-created', (e, win) => win.webContents.on('console-message', (ev, level, msg, line, src) => { if (ev && ev.message !== undefined) { level = { error: 3, warning: 2 }[ev.level] || 0; msg = ev.message; line = ev.lineNumber; src = ev.sourceId; } if (level >= 2) errors.push(path.basename(src || '') + ':' + line + ' ' + msg); }));
+require('../main.js');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const js = (w, c) => w.webContents.executeJavaScript(c, true);
+const fails = [];
+const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (got !== undefined ? '  → ' + JSON.stringify(got) : '')); if (!ok) fails.push(name); };
+const state = w => js(w, `[document.getElementById('btn-undo').disabled, document.getElementById('btn-redo').disabled].map(d => d ? 'off' : 'on').join('/')`);
+app.whenReady().then(async () => {
+  await sleep(1500);
+  const w = BrowserWindow.getAllWindows()[0]; w.setSize(1440, 900);
+  check('buttons are off before a project is open', await state(w) === 'off/off');
+  await js(w, `App.openProject(${JSON.stringify(proj)}); 0`); await sleep(1500);
+  check('buttons are off when the project opens', await state(w) === 'off/off');
+  const cell = 'App.map().layers[0][2 * App.map().width + 2]';
+  const before = await js(w, cell);
+  await js(w, `App.setLayer(0); MapEditor.brush = { x: 2, y: 0, w: 1, h: 1 }; MapEditor.pushUndo(); MapEditor.paintAt(2, 2); 0`);
+  check('painting turns Undo on', await state(w) === 'on/off');
+  check('the tile was painted', await js(w, cell) === 2);
+  await sleep(400); console.log('opacity', await js(w, `getComputedStyle(document.getElementById('btn-undo')).opacity + ' ' + getComputedStyle(document.getElementById('btn-redo')).opacity`));
+  fs.writeFileSync(path.join(OUT, 'H1-undo-on.png'), (await w.webContents.capturePage()).toPNG());
+  await js(w, `document.getElementById('btn-undo').click(); 0`); await sleep(300);
+  check('↶ Undo puts the tile back', await js(w, cell) === before);
+  check('after undo: Undo off, Redo on', await state(w) === 'off/on');
+  check('Redo tooltip counts the steps', /1 step/.test(await js(w, `document.getElementById('btn-redo').title`)));
+  await js(w, `document.getElementById('btn-redo').click(); 0`); await sleep(300);
+  check('↷ Redo paints it again', await js(w, cell) === 2);
+  check('after redo: Undo on, Redo off', await state(w) === 'on/off');
+  await js(w, `MapEditor.pushUndo(); MapEditor.paintAt(3, 3); 0`);
+  check('a new change clears Redo', await state(w) === 'on/off' && /2 steps/.test(await js(w, `document.getElementById('btn-undo').title`)));
+  check('no console errors', errors.length === 0, errors.slice(0, 5));
+  console.log(fails.length ? fails.length + ' FAILED' : 'ALL OK');
+  app.exit(fails.length ? 1 : 0);
+});

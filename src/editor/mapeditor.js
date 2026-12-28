@@ -218,7 +218,12 @@
       }
 
       // cursor / brush preview
-      if (this.hover && App.mode === 'map') {
+      if (App.mode === 'map' && App.tool === 'select') {
+        this.drawSelection(g, S, ts);
+        if (this.hover && !this.drag) { g.strokeStyle = this.inSel(this.hover.x, this.hover.y) ? 'rgba(89,180,255,.9)' : 'rgba(255,159,67,.8)'; g.lineWidth = 1; g.strokeRect(this.hover.x * S + .5, this.hover.y * S + .5, S - 1, S - 1); }
+      } else if (this.hover && App.mode === 'map' && App.tool === 'pick') {
+        g.strokeStyle = '#59b4ff'; g.lineWidth = 2; g.strokeRect(this.hover.x * S + 1, this.hover.y * S + 1, S - 2, S - 2);
+      } else if (this.hover && App.mode === 'map') {
         if (this.drag && this.drag.kind === 'rect') {
           const r = this.normRect(this.drag.sx, this.drag.sy, this.hover.x, this.hover.y);
           g.strokeStyle = '#ff9f43'; g.lineWidth = 2; g.strokeRect(r.x * S, r.y * S, r.w * S, r.h * S);
@@ -325,8 +330,14 @@
         if (e.button === 2) { this.pickTile(c.x, c.y); return; }
         if (e.button !== 0) return;
         const li = m.layerInfo[App.layer] || {};
-        if (li.locked) { UI.toast('The layer “' + li.name + '” is locked. Unlock it in the Layers panel to paint on it.'); return; }
-        if (li.visible === false) { UI.toast('The layer “' + li.name + '” is hidden. Show it in the Layers panel to paint on it.'); return; }
+        if (li.locked && App.tool !== 'pick' && App.tool !== 'select') { UI.toast('The layer “' + li.name + '” is locked. Unlock it in the Layers panel to paint on it.'); return; }
+        if (li.visible === false && App.tool !== 'pick' && App.tool !== 'select') { UI.toast('The layer “' + li.name + '” is hidden. Show it in the Layers panel to paint on it.'); return; }
+        if (App.tool === 'pick') { this.pickTop(c.x, c.y); return; }
+        if (App.tool === 'select') {
+          if (this.sel && this.inSel(c.x, c.y)) this.drag = { kind: 'moveSel', sx: c.x, sy: c.y };
+          else { this.sel = null; this.drag = { kind: 'select', sx: c.x, sy: c.y }; }
+          this.render(); return;
+        }
         if (App.tool !== 'erase' && !this.brushReady()) return;
         if (App.tool === 'pencil' || App.tool === 'erase') { this.pushUndo(); this.drag = { kind: 'paint' }; this.paintAt(c.x, c.y); }
         else if (App.tool === 'rect') { this.drag = { kind: 'rect', sx: c.x, sy: c.y }; }
@@ -371,6 +382,9 @@
         if (App.mode === 'height') document.getElementById('st-tile').textContent = HeightTools.status(m, c.x, c.y) + (ev ? '  ·  event: ' + ev.name : '');
         else document.getElementById('st-tile').textContent = 'Layer ' + (App.layer + 1) + ' (' + ((m.layerInfo[App.layer] || {}).name || '') + ') tile ' + (t < 0 ? '—' : t + tname) + '  ·  ' + (f.pass ? 'passable' : 'blocked') + (f.enc ? ' · encounters' : '') + (ev ? '  ·  event: ' + ev.name : '');
       }
+      // cursor: a move cross over the selection, crosshair for Select and Eyedropper
+      const cur = App.mode === 'map' && App.tool === 'select' ? (this.drag && this.drag.kind === 'moveSel' ? 'grabbing' : c.inside && this.inSel(c.x, c.y) ? 'move' : 'crosshair') : App.mode === 'map' && App.tool === 'pick' ? 'crosshair' : '';
+      if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
       if (this.drag && this.drag.kind === 'paint' && c.inside) this.paintAt(c.x, c.y);
       if (this.drag && this.drag.kind === 'height' && c.inside) HeightTools.paint(c.x, c.y);
       if (!prev || !this.hover || prev.x !== this.hover.x || prev.y !== this.hover.y || this.drag) this.render();
@@ -388,6 +402,12 @@
         }
         this.redrawTiles(r.x, r.y, r.w, r.h); App.markDirty();
       }
+      if (d.kind === 'select' && this.hover) {
+        this.sel = this.normRect(d.sx, d.sy, this.hover.x, this.hover.y);
+        UI.toast('Selected ' + this.sel.w + '×' + this.sel.h + '. Now drag inside the box (or use the arrow keys) to move it. Lock Ground first to move only what stands on it.');
+        App.toolLabel();
+      }
+      if (d.kind === 'moveSel' && this.hover) this.moveSelection(this.hover.x - d.sx, this.hover.y - d.sy);
       if (d.kind === 'area' && this.hover) {
         const r = this.normRect(d.sx, d.sy, this.hover.x, this.hover.y);
         this.area = (r.w > 1 || r.h > 1) ? r : null;
@@ -488,6 +508,77 @@
         st.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
       }
       this.redrawTiles(0, 0, W, m.height); App.markDirty(); this.render();
+    },
+    /* ---------- eyedropper and select tools ---------- */
+    // Eyedropper: take the tile you can see on top at this square (the highest visible layer that has one).
+    pickTop(x, y) {
+      const m = App.map();
+      for (let L = m.layers.length - 1; L >= 0; L--) {
+        if ((m.layerInfo[L] || {}).visible === false) continue;
+        const t = m.layers[L][y * m.width + x];
+        if (t >= 0) {
+          this.brush = { x: t % this.cols, y: Math.floor(t / this.cols), w: 1, h: 1 };
+          if (App.tool !== 'pencil') App.setTool('pencil');
+          if (!App.autoLayer && L !== App.layer) App.setLayer(L, true);
+          this.renderPalette(); this.autoLayer();
+          const ts = App.tileset(), nm = ts && ts.names && ts.names[t];
+          UI.toast('Picked ' + (nm || 'tile ' + t) + ' from layer ' + (L + 1) + ' (' + ((m.layerInfo[L] || {}).name || '') + ')');
+          return t;
+        }
+      }
+      UI.toast('There is no tile on this square');
+      return -1;
+    },
+    inSel(x, y) { const s = this.sel; return !!s && x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h; },
+    // Layers the select tool works on: every layer that is shown and not locked.
+    selLayers() { const m = App.map(); return m.layers.map((_, L) => L).filter(L => { const li = m.layerInfo[L] || {}; return !li.locked && li.visible !== false; }); },
+    // Move the selected tiles by (dx, dy) on every unlocked, visible layer. What they land on is replaced; where they were is left empty.
+    moveSelection(dx, dy) {
+      const s = this.sel, m = App.map(); if (!s || (!dx && !dy)) return;
+      this.pushUndo();
+      const Ls = this.selLayers(), lifted = Ls.map(L => { const a = []; for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) a.push(m.layers[L][y * m.width + x]); return a; });
+      Ls.forEach(L => { for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) m.layers[L][y * m.width + x] = -1; });
+      Ls.forEach((L, k) => {
+        let i = 0;
+        for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++, i++) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= m.width || ny >= m.height) continue;
+          m.layers[L][ny * m.width + nx] = lifted[k][i];
+        }
+      });
+      const nx = Math.max(0, s.x + dx), ny = Math.max(0, s.y + dy);
+      this.sel = { x: nx, y: ny, w: Math.min(m.width, s.x + dx + s.w) - nx, h: Math.min(m.height, s.y + dy + s.h) - ny };
+      if (this.sel.w <= 0 || this.sel.h <= 0) this.sel = null;
+      this.cacheMapId = null; App.markDirty(); this.render(); App.toolLabel();
+    },
+    clearSelection() {
+      const s = this.sel, m = App.map(); if (!s) return;
+      this.pushUndo();
+      this.selLayers().forEach(L => { for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) m.layers[L][y * m.width + x] = -1; });
+      this.cacheMapId = null; App.markDirty(); this.render();
+      UI.toast('Cleared ' + s.w + '×' + s.h + ' squares');
+    },
+    drawSelection(g, S, ts) {
+      const m = App.map();
+      let s = this.sel;
+      if (this.drag && this.drag.kind === 'select' && this.hover) s = this.normRect(this.drag.sx, this.drag.sy, this.hover.x, this.hover.y);
+      if (!s) return;
+      let ox = 0, oy = 0;
+      if (this.drag && this.drag.kind === 'moveSel' && this.hover) {
+        ox = this.hover.x - this.drag.sx; oy = this.hover.y - this.drag.sy;
+        // show the lifted tiles at their new place
+        g.fillStyle = 'rgba(10,12,18,.55)'; g.fillRect(s.x * S, s.y * S, s.w * S, s.h * S);
+        if (this.tsImg) this.selLayers().forEach(L => {
+          for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) {
+            const t = m.layers[L][y * m.width + x]; if (t < 0) continue;
+            g.drawImage(this.tsImg, (t % this.cols) * ts, Math.floor(t / this.cols) * ts, ts, ts, (x + ox) * S, (y + oy) * S, S, S);
+          }
+        });
+      }
+      g.fillStyle = 'rgba(89,180,255,.12)'; g.fillRect((s.x + ox) * S, (s.y + oy) * S, s.w * S, s.h * S);
+      g.lineWidth = 2; g.setLineDash([6, 4]);
+      g.strokeStyle = '#000'; g.strokeRect((s.x + ox) * S + 1, (s.y + oy) * S + 1, s.w * S - 2, s.h * S - 2);
+      g.strokeStyle = '#fff'; g.lineDashOffset = 5; g.strokeRect((s.x + ox) * S + 1, (s.y + oy) * S + 1, s.w * S - 2, s.h * S - 2);
+      g.setLineDash([]); g.lineDashOffset = 0;
     },
     pickTile(x, y) {
       const m = App.map();

@@ -9,7 +9,9 @@
   App.TIPS = [
     ['Painting', [
       'Pick a tile in the palette and the editor switches to the layer it belongs on (Auto layer in the toolbar). Trees and rocks go on Obstacles, so the grass shows underneath.',
-      'Right-click on the map picks a tile (Map mode) or opens the event menu (Events mode).',
+      'Right-click on the map picks a tile (Map mode) or opens the event menu (Events mode). The Eyedropper (I) does the same with a left click.',
+      'Select (S): drag over squares, then drag the selection to move them. Lock the Ground layer to move only trees, houses and other objects.',
+      'Drag maps up and down the Maps list to change their order.',
       'Drag across the palette to paint with a block of tiles, such as a 2×2 tree.',
       'Each layer has its own settings (Layers panel, double-click a layer): walkable or blocking, drawn above the player, wild encounters. If any layer blocks a square, it is blocked.',
       'Height mode (H): raise the ground into hills, cliffs and ledges for a 2.5D look, and drag ready-made shapes onto the map.'
@@ -26,7 +28,7 @@
       'How players save in your game (autosave, save points, the Save menu, a save item) is in Database → Menus & screens → Saving.'
     ]],
     ['Shortcuts', [
-      'B / R / F / X: pencil, rectangle, fill, eraser · 1–9: layers · M / E / H: Map, Events, Height mode.',
+      'B / R / F / X: pencil, rectangle, fill, eraser · I: eyedropper · S: select and move tiles · 1–9: layers · M / E / H: Map, Events, Height mode.',
       'D: dim other layers · P: passability · + / −: zoom · Ctrl+S: save · F5: playtest · F9: Database · F1: this Help window.'
     ]],
     ['More art', [

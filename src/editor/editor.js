@@ -41,7 +41,7 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.15 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.16 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
       if (a === 'autosave') return AutoSave.settings();
       if (a === 'help') return Help.open();
       if (!App.proj) return UI.toast('Open or create a project first');
@@ -79,7 +79,9 @@
       if (e.key === '+' || e.key === '=') { App.setZoom(App.zoom + 1); e.preventDefault(); }
       if (e.key === '-' || e.key === '_') { App.setZoom(App.zoom - 1); e.preventDefault(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'map' && MapEditor.sel) { e.preventDefault(); MapEditor.clearSelection(); }
-      if (e.key === 'Escape' && MapEditor.sel) { MapEditor.sel = null; MapEditor.render(); }
+      const nudge = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (nudge && App.mode === 'map' && App.tool === 'select' && MapEditor.sel) { e.preventDefault(); MapEditor.moveSelection(nudge[0], nudge[1]); }
+      if (e.key === 'Escape' && MapEditor.sel) { MapEditor.sel = null; MapEditor.render(); App.toolLabel(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'event' && App.selectedEventId) { e.preventDefault(); App.deleteEvent(App.selectedEventId); }
       if (e.key === 'Enter' && App.mode === 'event' && App.selectedEvent()) { e.preventDefault(); const se = App.selectedEvent(); se.quick ? QuickEvent.edit(se) : EventEditor.open(se); }
     },
@@ -97,18 +99,34 @@
       App.mode = m;
       document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
       $('#tool-seg').style.opacity = m === 'map' ? 1 : .35;
+      if (App.toolLabel) App.toolLabel();
       $('#layer-seg').style.opacity = m === 'map' ? 1 : .35;
       if (m === 'map') App.selectedEventId = null;
       if (m === 'height') { App.insp.closed.heights = false; if (App.insp.one) App.insp.current = 'heights'; } // show the height tools
       MapEditor.render(); App.renderInspector();
     },
-    setTool(t) { if (t !== 'select' && window.MapEditor) MapEditor.sel = null; App.tool = t; App.setMode('map'); document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t)); },
+    setTool(t) {
+      if (t !== 'select' && window.MapEditor) MapEditor.sel = null;
+      App.tool = t; App.setMode('map');
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+      App.toolLabel();
+      if (t === 'select') UI.toast('Select: drag a box over the tiles you want, then drag inside the box to move them.');
+    },
+    // The label after the tools: the layer you paint on, or how to use the Select / Eyedropper tool.
+    toolLabel() {
+      const t = document.getElementById('tb-layer'); if (!t) return;
+      const m = App.map(), info = m && m.layerInfo && m.layerInfo[App.layer];
+      t.classList.toggle('tool-hint', App.tool === 'select' || App.tool === 'pick');
+      if (App.mode === 'map' && App.tool === 'select') { t.textContent = MapEditor.sel ? 'Drag inside the box to move · arrow keys nudge · Delete clears · Esc' : 'Drag a box over tiles to select them'; t.title = 'Select tool (S): drag over the map to select squares, then drag inside the selection (or use the arrow keys) to move the tiles on every unlocked layer.'; return; }
+      if (App.mode === 'map' && App.tool === 'pick') { t.textContent = 'Click a tile on the map to paint with it'; t.title = 'Eyedropper (I)'; return; }
+      t.textContent = info ? 'Painting on: ' + (App.layer + 1) + '. ' + info.name : ''; t.title = t.textContent + ' (change it in the Layers panel or with keys 1–9)';
+    },
     setLayer(l, keepMode) {
       const m = App.map();
       App.layer = m ? Math.max(0, Math.min(l, m.layers.length - 1)) : l;
       if (!keepMode) App.setMode('map');
       const info = m && m.layerInfo && m.layerInfo[App.layer];
-      const t = document.getElementById('tb-layer'); if (t) { t.textContent = info ? 'Painting on: ' + (App.layer + 1) + '. ' + info.name : ''; t.title = t.textContent + ' (change it in the Layers panel or with keys 1–9)'; }
+      App.toolLabel(); void info;
       if (window.LayersPanel) LayersPanel.render();
       MapEditor.render();
     },

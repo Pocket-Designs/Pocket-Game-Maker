@@ -65,6 +65,7 @@ input[type=color] { width: 44px; height: 26px; padding: 0; border: 1px solid var
 #status { grid-area: status; display: flex; gap: 16px; align-items: center; padding: 0 10px; background: var(--bg2); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 #st-dirty.dirty { color: var(--accent); }
 .tool-ico { vertical-align: -2px; }
+#tb-layer.tool-hint { color: #7cc8ff; }
 .pe-tool .tool-ico { vertical-align: middle; }
 #map-list .list-item { cursor: grab; }
 #map-list .list-item.dragging { opacity: .45; }

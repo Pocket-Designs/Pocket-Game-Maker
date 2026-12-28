@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.15 · 28 December 2026 · Pocket-Designs
+Version 0.9.16 · 28 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.15.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.16.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -95,7 +95,7 @@ Map mode (`M`) is where you paint the world. Pick tiles in the palette, choose a
 | ◧ Fill | `F` | Fills every connected tile that matches the one you clicked, on the current layer only. |
 | ⌫ Erase | `X` | Clears one tile on the current layer. |
 | Eyedropper | `I` | Click a tile on the map to paint with it, like the eyedropper in Paint. It takes the tile you can see on top at that square, switches to the Pencil and to that tile's layer. |
-| Select | `S` | Drag to select a rectangle of squares. Then drag inside the selection to move those tiles somewhere else on the map, `Delete` to clear them, or `Esc` to let go. |
+| Select | `S` | Two steps, like Paint: first drag a box over the squares you want (or click one square). Then drag inside the box to move those tiles, or nudge them one square at a time with the arrow keys. `Delete` clears them and `Esc` lets go. The label after the tools tells you which step you are on, and the mouse pointer becomes a move cross over the selection. |
 | Right-click |  | Picks up the tile under the mouse on the current layer (or the layers below it) and switches to the Pencil. |
 
 **Moving tiles with Select.** The selection moves the tiles on every layer that is shown and not locked, and leaves those squares empty where the tiles were. To move only what stands on the ground (a tree, a house, a fence) and leave the grass, lock the **Ground** layer first with its padlock in the Layers panel. Events stay where they are; move them in Events mode. **Undo** puts everything back.

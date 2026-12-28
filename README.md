@@ -35,7 +35,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.15` then `git push origin v0.9.15`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.16` then `git push origin v0.9.16`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -106,7 +106,7 @@ The sample game's **Hilltop Trail** (east of Lakeside) shows it all: a plateau w
 ### Eyedropper, Select and the Maps list
 
 - **Eyedropper** (`I`, toolbar): click a tile on the map to paint with it; it takes the tile you see on top, and switches to the Pencil and that tile's layer.
-- **Select** (`S`, toolbar): drag to select squares, then drag the selection to move the tiles (on every shown, unlocked layer; lock Ground to move only what stands on it). `Delete` clears, `Esc` lets go, Undo puts it back.
+- **Select** (`S`, toolbar): drag a box over squares (or click one), then drag inside the box, or use the arrow keys, to move the tiles (on every shown, unlocked layer; lock Ground to move only what stands on it). `Delete` clears, `Esc` lets go, Undo puts it back.
 - **Maps list:** drag maps up and down to change their order.
 
 ### Several tilesets on one map
