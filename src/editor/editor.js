@@ -41,7 +41,7 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.13 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.15 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
       if (a === 'autosave') return AutoSave.settings();
       if (a === 'help') return Help.open();
       if (!App.proj) return UI.toast('Open or create a project first');
@@ -72,12 +72,14 @@
         return;
       }
       const k = e.key.toLowerCase();
-      const map = { m: () => App.setMode('map'), e: () => App.setMode('event'), h: () => App.setMode('height'), b: () => App.setTool('pencil'), r: () => App.setTool('rect'), f: () => App.setTool('fill'), x: () => App.setTool('erase'),
+      const map = { m: () => App.setMode('map'), e: () => App.setMode('event'), h: () => App.setMode('height'), b: () => App.setTool('pencil'), r: () => App.setTool('rect'), f: () => App.setTool('fill'), x: () => App.setTool('erase'), i: () => App.setTool('pick'), s: () => App.setTool('select'),
         d: () => { const c = $('#chk-dim'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); }, p: () => { const c = $('#chk-pass'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); } };
       if (/^[1-9]$/.test(k) && App.map() && +k <= App.map().layers.length) { App.setLayer(+k - 1); e.preventDefault(); return; }
       if (map[k]) { map[k](); e.preventDefault(); }
       if (e.key === '+' || e.key === '=') { App.setZoom(App.zoom + 1); e.preventDefault(); }
       if (e.key === '-' || e.key === '_') { App.setZoom(App.zoom - 1); e.preventDefault(); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'map' && MapEditor.sel) { e.preventDefault(); MapEditor.clearSelection(); }
+      if (e.key === 'Escape' && MapEditor.sel) { MapEditor.sel = null; MapEditor.render(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'event' && App.selectedEventId) { e.preventDefault(); App.deleteEvent(App.selectedEventId); }
       if (e.key === 'Enter' && App.mode === 'event' && App.selectedEvent()) { e.preventDefault(); const se = App.selectedEvent(); se.quick ? QuickEvent.edit(se) : EventEditor.open(se); }
     },
@@ -100,7 +102,7 @@
       if (m === 'height') { App.insp.closed.heights = false; if (App.insp.one) App.insp.current = 'heights'; } // show the height tools
       MapEditor.render(); App.renderInspector();
     },
-    setTool(t) { App.tool = t; App.setMode('map'); document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t)); },
+    setTool(t) { if (t !== 'select' && window.MapEditor) MapEditor.sel = null; App.tool = t; App.setMode('map'); document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t)); },
     setLayer(l, keepMode) {
       const m = App.map();
       App.layer = m ? Math.max(0, Math.min(l, m.layers.length - 1)) : l;
@@ -261,8 +263,38 @@
               { label: 'Delete map…', disabled: App.proj.mapInfos.length <= 1, action: () => App.deleteMap(info.id) }
             ]);
           } }, (isStart ? '★ ' : '') + m.name, h('span', { class: 'muted' }, m.width + '×' + m.height));
+        // drag and drop to change the order of the maps
+        el.draggable = true;
+        el.title = 'Drag to change the order of the maps. Right-click for more.';
+        const clearMarks = () => list.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+        el.addEventListener('dragstart', e => { App._dragMap = i; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', info.id); } catch (err) { /* some platforms */ } });
+        el.addEventListener('dragend', () => { el.classList.remove('dragging'); clearMarks(); App._dragMap = null; });
+        el.addEventListener('dragover', e => {
+          if (App._dragMap == null) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          const r = el.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+          clearMarks(); el.classList.add(after ? 'drop-after' : 'drop-before');
+        });
+        el.addEventListener('drop', e => {
+          if (App._dragMap == null) return;
+          e.preventDefault();
+          const r = el.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+          App.moveMap(App._dragMap, i + (after ? 1 : 0));
+          App._dragMap = null;
+        });
         list.appendChild(el);
       });
+    },
+    // Move the map at position `from` so it sits before position `to` in the Maps list (to may be the list length).
+    moveMap(from, to) {
+      const a = App.proj.mapInfos;
+      if (from < 0 || from >= a.length) return;
+      const [it] = a.splice(from, 1);
+      if (to > from) to--;
+      to = Math.max(0, Math.min(a.length, to));
+      a.splice(to, 0, it);
+      if (to !== from) App.markDirty();
+      App.renderMapList();
     },
     nextMapId() {
       let n = 1; while (App.proj.maps['map' + String(n).padStart(3, '0')]) n++;

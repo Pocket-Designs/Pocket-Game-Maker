@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.13 · 27 December 2026 · Pocket-Designs
+Version 0.9.15 · 28 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.13.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.15.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -75,7 +75,7 @@ The editor has five areas: a toolbar across the top, the tileset and map list on
 | Toolbar | Top | Project buttons (New, Open, Save), **↶ Undo** and **↷ Redo**, the **Map / Events / Height** mode switch, painting tools, the layer you are painting on, Auto layer, Dim other layers, Passability and Grid toggles, zoom, Assets (the free asset library), Import (your own files), **? Help** (tips and this guide), **Title & Credits**, **Scenes**, Export, **Database** and **▶ Playtest**. |
 | Tileset palette | Left, top | The tiles of the current map's tileset. Click one to paint with it, or drag across several to paint a block of tiles. |
 | Layers panel | Left, middle | The map's layers, top layer first. Click one to paint on it; use the eye and padlock to hide or lock it; add, reorder, delete and change layer settings with the buttons underneath (section 3). |
-| Maps list | Left, bottom | Every map in the project with its size. The start map has a ★. Click to open a map; right-click to rename, duplicate, reorder or delete it. － deletes the selected map and **＋** adds a new map. |
+| Maps list | Left, bottom | Every map in the project with its size. The start map has a ★. Click to open a map; drag a map up or down to change the order; right-click to rename, duplicate, move or delete it. － deletes the selected map and **＋** adds a new map. |
 | Map canvas | Centre | The map you are editing. Hold `Ctrl` and scroll the mouse wheel to zoom. |
 | Inspector | Right | In Map mode: the map's properties (name, size, tileset, battle background), its music, its map edges and its wild-encounter table. In Events mode with an event selected: that event's name, position and a summary of each page. |
 | Status bar | Bottom | The tile under the mouse (X, Y, layer, tile number, passable or blocked, encounters, event name), whether you have unsaved changes, and the Autosave setting (click it to change it). |
@@ -94,7 +94,13 @@ Map mode (`M`) is where you paint the world. Pick tiles in the palette, choose a
 | ▭ Rect | `R` | Drag a rectangle; it fills with the selected tiles when you let go. A multi-tile selection repeats as a pattern. |
 | ◧ Fill | `F` | Fills every connected tile that matches the one you clicked, on the current layer only. |
 | ⌫ Erase | `X` | Clears one tile on the current layer. |
-| Right-click |  | Picks up the tile under the mouse (an eyedropper) and switches to the Pencil. |
+| Eyedropper | `I` | Click a tile on the map to paint with it, like the eyedropper in Paint. It takes the tile you can see on top at that square, switches to the Pencil and to that tile's layer. |
+| Select | `S` | Drag to select a rectangle of squares. Then drag inside the selection to move those tiles somewhere else on the map, `Delete` to clear them, or `Esc` to let go. |
+| Right-click |  | Picks up the tile under the mouse on the current layer (or the layers below it) and switches to the Pencil. |
+
+**Moving tiles with Select.** The selection moves the tiles on every layer that is shown and not locked, and leaves those squares empty where the tiles were. To move only what stands on the ground (a tree, a house, a fence) and leave the grass, lock the **Ground** layer first with its padlock in the Layers panel. Events stay where they are; move them in Events mode. **Undo** puts everything back.
+
+![Moving a selection of trees with the Select tool](images/user-guide/34-moving-selected-tiles-with-the-select-tool.png)
 
 Undo with the **↶ Undo** button in the top bar or `Ctrl+Z`, and redo with **↷ Redo** or `Ctrl+Y`. Pocket-Game-Maker remembers the last 100 changes, including fills and map resizes. The buttons are greyed out when there is nothing to undo or redo, and pointing at one shows how many steps are left.
 
@@ -190,6 +196,7 @@ When you change one of the tilesets in the pixel editor, for example to add tile
 ### Managing maps
 
 - **New map:** click **＋** in the Maps list. Give it a name and a tileset, then pick a size: **Small** (20×15), **Medium** (30×20), **Large** (40×30), **Huge** (64×48), or type any width and height from 5 to 256 squares. The window tells you how many squares fit on the game screen at once. Leave *Fill the ground layer* ticked to start with grass everywhere.
+- **Change the order:** drag a map up or down the Maps list and drop it where you want it. A line shows where it will go. If the start map is ever deleted, the game starts on the first map in the list.
 - **Right-click a map** in the list to rename it, change its size, duplicate it, move it up or down, playtest, or delete it.
 - **Delete map:** select the map and click **－** in the Maps list, click **Delete map…** at the bottom of its properties in the inspector, or right-click it. Before deleting, Pocket-Game-Maker lists any transfers and map edges that lead to it. If the game starts on that map, the start position (and the blackout point, if it was there) moves to a walkable square near the middle of the next map; set it again where you want it. Deleting a map can't be undone with `Ctrl+Z`, so if you change your mind, close the project without saving. A project always keeps at least one map.
 - **Change size…** (in the inspector, or right-click the map): pick a new size, then use the 3×3 grid to choose which part of the map stays where it is. The top-left square adds or removes squares on the right and bottom; the bottom-right square adds or removes them on the top and left; the middle square grows or shrinks the map evenly. Events, the start position and encounter areas move with the map, and new ground is filled in from the nearest edge. Press `Ctrl+Z` to undo it.
@@ -811,17 +818,19 @@ To change a picture that is already in the project:
 
 **Tools**
 
+The tools are down the left side, each with its icon and name. The bar above the picture shows the name of the tool you are using with its key, a short reminder of how to use it, and that tool's options.
+
 | Tool | Key | What it does |
 | --- | --- | --- |
 | Pencil | `B` | Draws in the current colour, 1 to 4 pixels wide (`[` and `]` change the size). Shift+click draws a straight line from the last point; right-click erases. |
 | Eraser | `E` | Makes pixels transparent. |
 | Fill | `G` | Fills the touching pixels of the same colour on the current layer. |
-| Eyedropper | `I` | Takes a colour from the picture. Alt+click does the same with any tool. |
+| Eyedropper | `I` | The pipette icon. Click the picture to take that colour; it goes into the colour picker and you go back to the Pencil. Alt+click does the same with any tool. |
 | Line | `L` | Hold Shift to keep it straight or at 45°. |
 | Rectangle | `U` | Hold Shift for a square. |
 | Circle / ellipse | `O` | Hold Shift for a circle. |
 | Triangle | `T` | Drag downwards for a triangle pointing up, upwards for one pointing down. |
-| Select | `M` | Drag to select an area, then drag inside it to move it. Copy, cut and paste (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`), `Delete`, flip, rotate and select all (`Ctrl+A`). `Enter` or `Esc` drops it in place. Pictures copied in other programs can be pasted in too. |
+| Select | `M` | The dashed-square icon. Drag to select an area, then drag inside it to move it. The bar above the picture has buttons for everything you can do with a selection. Copy, cut and paste (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`), `Delete`, flip, rotate and select all (`Ctrl+A`). `Enter` or `Esc` drops it in place. Pictures copied in other programs can be pasted in too. |
 
 Shapes are drawn as an outline or filled: tick **Filled** above the picture or press `X`. While something is selected, drawing stays inside the selection.
 
@@ -1244,6 +1253,7 @@ The store images are drawn from your key art, title and first three monsters: St
 | `Ctrl+E` | Export Game |
 | `M` / `E` / `H` | Map mode / Events mode / Height mode (2.5D) |
 | `B` / `R` / `F` / `X` | Pencil / Rect / Fill / Erase |
+| `I` / `S` | Eyedropper / Select (map editor) |
 | `1` to `9` | Paint on layer 1 to 9 |
 | `D` | Dim other layers on or off |
 | `P` | Show or hide passability |

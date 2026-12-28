@@ -44,6 +44,13 @@
     ['triangle', '△', 'Triangle (T)', 't'], ['select', '⬚', 'Select (M): drag to select, drag inside to move', 'm']
   ];
   const SHAPES = ['line', 'rect', 'ellipse', 'triangle'];
+  const TOOL_NAME = { pencil: 'Pencil', eraser: 'Eraser', fill: 'Fill', picker: 'Eyedropper', line: 'Line', rect: 'Rectangle', ellipse: 'Circle', triangle: 'Triangle', select: 'Select' };
+  const TOOL_KEY = { pencil: 'B', eraser: 'E', fill: 'G', picker: 'I', line: 'L', rect: 'U', ellipse: 'O', triangle: 'T', select: 'M' };
+  // Paint-style icons for the eyedropper and select tools (the same ones as the map editor's)
+  const ICONS = {
+    picker: '<svg class="tool-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5 14 10" stroke-width="2.4"/><path d="M3 21l1.6-1.6" stroke-width="2"/><path d="M10.5 6.5l7 7" stroke-width="2.6"/><circle cx="17.6" cy="6.4" r="3.3" fill="currentColor" stroke="none"/></svg>',
+    select: '<svg class="tool-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" stroke-width="2.2" stroke-dasharray="3.4 2.6"/></svg>'
+  };
 
   const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const ctxOf = c => c.getContext('2d', { willReadFrequently: true });
@@ -266,7 +273,11 @@
     /* ---------- the window ---------- */
     show() {
       const S = PE.S;
-      const toolBtns = TOOLS.map(([id, icon, tip]) => h('button', { class: 'pe-tool', 'data-tool': id, title: tip, onclick: () => PE.setTool(id) }, icon));
+      // each tool shows its icon with its name underneath, so the eyedropper and select tools are easy to find
+      const toolBtns = TOOLS.map(([id, icon, tip]) => {
+        const ic = h('span', { class: 'pe-tool-ico' }); if (ICONS[id]) ic.innerHTML = ICONS[id]; else ic.textContent = icon;
+        return h('button', { class: 'pe-tool', 'data-tool': id, title: tip, onclick: () => PE.setTool(id) }, ic, h('span', { class: 'pe-tool-name' }, TOOL_NAME[id] || id));
+      });
       const view = h('canvas', { class: 'pe-canvas' });
       S.view = view;
       const opts = h('div', { class: 'pe-opts' });
@@ -314,6 +325,8 @@
     /* ---------- tool options, side panels ---------- */
     renderOpts() {
       const S = PE.S, el = S.optsEl; clear(el);
+      const hint = t => h('span', { class: 'muted pe-hint', title: t }, t); // one line, so the picture never jumps when you change tool
+      el.append(h('span', { class: 'pe-opts-tool' }, TOOL_NAME[S.tool] || S.tool, h('span', { class: 'muted' }, ' (' + (TOOL_KEY[S.tool] || '') + ')')));
       const sizeTools = ['pencil', 'eraser', 'line', 'rect', 'ellipse', 'triangle'];
       if (sizeTools.includes(S.tool)) {
         el.append(h('span', { class: 'muted' }, 'Size'), ...[1, 2, 3, 4].map(n => h('button', { class: 'small' + (S.size === n ? ' on' : ''), title: n + ' pixel' + (n > 1 ? 's' : '') + ' ([ and ] change it)', onclick: () => { S.size = n; PE.renderOpts(); } }, String(n))));
@@ -323,12 +336,13 @@
       }
       if (S.tool === 'select') {
         const b = (label, tip, fn) => h('button', { class: 'small', title: tip, onclick: fn }, label);
+        el.append(hint('Drag to select, then drag inside to move.'));
         el.append(b('Select all', 'Ctrl+A', () => PE.selectAll()), b('Copy', 'Ctrl+C', () => PE.copy()), b('Cut', 'Ctrl+X', () => PE.cut()), b('Paste', 'Ctrl+V', () => PE.paste()),
           b('Delete', 'Delete', () => PE.del()), b('Flip ↔', 'Flip left to right', () => PE.transform('h')), b('Flip ↕', 'Flip top to bottom', () => PE.transform('v')),
           b('Rotate ↻', 'Quarter turn clockwise', () => PE.transform('r')), b('Deselect', 'Esc', () => { PE.commitFloat(); S.sel = null; PE.render(); }));
       }
-      if (S.tool === 'picker') el.append(h('span', { class: 'muted' }, 'Click the picture to take a colour (from all visible layers). Alt+click does this with any tool.'));
-      if (S.tool === 'fill') el.append(h('span', { class: 'muted' }, 'Fills touching pixels of the same colour on the current layer.'));
+      if (S.tool === 'picker') el.append(hint('Click the picture to take a colour; you go back to the Pencil. Alt+click does this with any tool.'));
+      if (S.tool === 'fill') el.append(hint('Fills touching pixels of the same colour on the current layer.'));
       el.append(h('span', { class: 'tb-spacer' }));
       if (S.kind === 'tilesets') el.append(
         h('button', { class: 'small', title: 'Add a row of empty tiles at the bottom of the tileset. Tiles already on your maps keep their place.', onclick: () => PE.addTileRows(1) }, '+ Row of tiles'),

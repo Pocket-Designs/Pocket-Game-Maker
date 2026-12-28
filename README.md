@@ -35,7 +35,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.13` then `git push origin v0.9.13`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.15` then `git push origin v0.9.15`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -55,7 +55,7 @@ The builds are unsigned unless you add certificates as repository secrets (liste
 | **Passability** toggle | Red = blocked, green = wild-encounter tiles. |
 | **Zoom** | **−** and **+** either side of the zoom box (100–400%), the **−** / **+** keys, or Ctrl + mouse wheel over the map. Zoom only changes how big the map looks while you edit. |
 
-Keyboard: `M`/`E`/`H` modes · `B` `R` `F` `X` tools · `1`–`9` layers · `D` dim other layers · `P` passability · `Ctrl+S` save · `F5` playtest · `F9` database.
+Keyboard: `M`/`E`/`H` modes · `B` `R` `F` `X` tools · `I` eyedropper · `S` select · `1`–`9` layers · `D` dim other layers · `P` passability · `Ctrl+S` save · `F5` playtest · `F9` database.
 
 ### Layers
 
@@ -102,6 +102,12 @@ The sample game's **Hilltop Trail** (east of Lakeside) shows it all: a plateau w
 - An **animated tile** has 2–8 frames side by side to the right (2 tiles apart for autotiles). The tileset's *Animation speed* sets the pace; frames play back and forth.
 - Set both in **Database → Tilesets → Autotiles & animation** (click a tile). Autotile parts and later frames are dimmed in the palette and marked **A** / **▶**.
 - The Outdoor tileset includes an animated **water** autotile and a **dirt path** autotile.
+
+### Eyedropper, Select and the Maps list
+
+- **Eyedropper** (`I`, toolbar): click a tile on the map to paint with it; it takes the tile you see on top, and switches to the Pencil and that tile's layer.
+- **Select** (`S`, toolbar): drag to select squares, then drag the selection to move the tiles (on every shown, unlocked layer; lock Ground to move only what stands on it). `Delete` clears, `Esc` lets go, Undo puts it back.
+- **Maps list:** drag maps up and down to change their order.
 
 ### Several tilesets on one map
 
@@ -240,6 +246,8 @@ Click **Import** in the toolbar (or **File → Import Assets…**, Ctrl+I) to ad
 ### The pixel editor
 
 **Draw** in the toolbar (or **Tools → Pixel Editor: New Picture…**, Ctrl+Shift+N) starts a new tileset, character sheet, monster picture, piece of furniture, clothes or background, at the right size with the matching art template underneath as a guide. **✎** on the Tileset panel edits the current map's tileset, and every picture picker has **New…** and **✎ Edit** buttons.
+
+Tools are down the left with an icon and a name each; the bar above the picture names the current tool and shows a one-line reminder of how to use it.
 
 | Tool | Key | What it does |
 | --- | --- | --- |
