@@ -90,6 +90,13 @@ fieldset.flash { animation: flash-sec 1.6s ease-out; }
 #map-list { flex: 1; overflow: auto; }
 
 #map-scroll { position: absolute; inset: 0; overflow: auto; }
+/* rulers along the top (X) and left (Y) of the map, numbered by square */
+.ruler { position: absolute; pointer-events: none; z-index: 3; display: none; }
+body.rulers .ruler { display: block; }
+#ruler-x { left: 0; top: 0; height: 18px; }
+#ruler-y { left: 0; top: 0; width: 26px; }
+#ruler-corner { left: 0; top: 0; width: 26px; height: 18px; background: #171a21; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
+body.rulers #map-canvas { margin: 32px 24px 24px 36px; }
 #map-canvas { display: block; margin: 24px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--line2), 0 10px 40px rgba(0,0,0,.5); }
 
 .list { overflow: auto; }

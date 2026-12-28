@@ -1,6 +1,6 @@
 # Pocket-Game-Maker file tree
 
-Version 0.9.16 · 28 December 2026 · Pocket-Designs
+Version 0.9.17 · 28 December 2026 · Pocket-Designs
 
 Every file and folder in the source, with what it's for. Folders full of pictures, music and sounds are shown as one line with how many files they hold. `node_modules/` (made by `npm install`) and `dist/` (made when building installers) aren't part of the source and aren't shown.
 

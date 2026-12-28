@@ -3,6 +3,7 @@
 
    F9   show or hide the debugger panel
    F10  show or hide the map overlay (events outlined by type, blocked squares shaded)
+   F8   mute or unmute the sound (the 🔊 button top right sets music and sound volume for playtests)
 
    It does three things:
    1. Project check when the playtest starts: missing maps, items, monsters, pictures, sprites and sounds;
@@ -37,7 +38,9 @@
       window.addEventListener('keydown', e => {
         if (e.key === 'F9') { e.preventDefault(); D.toggle(); }
         if (e.key === 'F10') { e.preventDefault(); D.setOverlay(!D.overlay); }
+        if (e.key === 'F8') { e.preventDefault(); D.setSound({ mute: !GameAudio.test.mute }); }
       });
+      D.buildSound();
       window.addEventListener('error', e => D.add('error', 'Script error: ' + (e.message || e), { where: e.filename ? e.filename.split('/').pop() + ':' + e.lineno : '', hint: 'This is a fault in the engine or a plugin, not in your project. Copy the report and send it with the steps that caused it.' }));
       window.addEventListener('unhandledrejection', e => D.add('error', 'Script error: ' + ((e.reason && e.reason.message) || e.reason), { hint: 'This is a fault in the engine, not in your project. Copy the report and send it with the steps that caused it.' }));
       const ce = console.error.bind(console);
@@ -376,6 +379,55 @@
       D.add('trace', 'Action button at ' + sq + ': nothing there.', { where });
     },
 
+    /* ---------- playtest sound: turn the music down or off while testing (F8 mutes) ---------- */
+    // Only for playtests: remembered on this computer, not saved in the project or the game.
+    setSound(o) {
+      const t = Object.assign(GameAudio.test, o || {});
+      try { localStorage.setItem('pgm.playtestSound', JSON.stringify(t)); } catch (e) { /* storage unavailable */ }
+      GameAudio.applyVolumes();
+      const v = document.querySelector('.dbg-movie, video'); if (v && GameAudio.bgmLevel) v.volume = Math.max(0, Math.min(1, GameAudio.bgmLevel()));
+      D.drawSound();
+    },
+    buildSound() {
+      try { Object.assign(GameAudio.test, JSON.parse(localStorage.getItem('pgm.playtestSound')) || {}); } catch (e) { /* first playtest */ }
+      GameAudio.applyVolumes();
+      const css = document.createElement('style');
+      css.textContent = `#dbg-sound { position: fixed; right: 8px; top: 8px; z-index: 1001; font: 12px/1.2 system-ui, "Segoe UI", sans-serif; color: #e8e8f0; }
+#dbg-sound > button { background: rgba(20,22,32,.85); color: #e8e8f0; border: 1px solid #454a66; border-radius: 6px; padding: 4px 8px; cursor: pointer; font: inherit; opacity: .75; }
+#dbg-sound > button:hover, #dbg-sound.open > button { opacity: 1; background: rgba(40,44,64,.95); }
+#dbg-sound .pan { display: none; margin-top: 4px; background: rgba(20,22,32,.95); border: 1px solid #454a66; border-radius: 8px; padding: 8px 10px; width: 210px; }
+#dbg-sound.open .pan { display: block; }
+#dbg-sound label { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+#dbg-sound label span { width: 54px; } #dbg-sound input[type=range] { flex: 1; } #dbg-sound b { width: 34px; text-align: right; font-weight: 500; }
+#dbg-sound .note { color: #7d84a6; font-size: 11px; margin-top: 6px; }`;
+      document.head.appendChild(css);
+      const box = document.createElement('div');
+      box.id = 'dbg-sound';
+      box.innerHTML = `<button id="dbg-snd-btn" title="Playtest sound: turn the music down or off (F8 mutes)"></button>
+<div class="pan"><label><span>Music</span><input type="range" min="0" max="100" step="5" id="dbg-snd-music"><b id="dbg-snd-mv"></b></label>
+<label><span>Sounds</span><input type="range" min="0" max="100" step="5" id="dbg-snd-sfx"><b id="dbg-snd-sv"></b></label>
+<label><input type="checkbox" id="dbg-snd-mute"> Mute everything (F8)</label>
+<div class="note">Only for playtests. Your game's own volume settings are not changed.</div></div>`;
+      document.body.appendChild(box);
+      const $ = id => box.querySelector('#' + id);
+      $('dbg-snd-btn').onclick = () => box.classList.toggle('open');
+      $('dbg-snd-music').oninput = e => D.setSound({ music: +e.target.value, mute: false });
+      $('dbg-snd-sfx').oninput = e => D.setSound({ sounds: +e.target.value, mute: false });
+      $('dbg-snd-mute').onchange = e => D.setSound({ mute: e.target.checked });
+      // keys pressed on the sliders shouldn't move the player
+      box.addEventListener('keydown', e => { if (e.key !== 'F8' && e.key !== 'F9' && e.key !== 'F10') e.stopPropagation(); });
+      document.addEventListener('mousedown', e => { if (!box.contains(e.target)) box.classList.remove('open'); });
+      D.drawSound();
+    },
+    drawSound() {
+      const box = document.getElementById('dbg-sound'); if (!box) return;
+      const t = GameAudio.test, q = id => box.querySelector('#' + id);
+      q('dbg-snd-btn').textContent = t.mute || t.music === 0 ? '🔇 Music off' : '🔊 Music ' + t.music + '%';
+      q('dbg-snd-music').value = t.music; q('dbg-snd-mv').textContent = t.music + '%';
+      q('dbg-snd-sfx').value = t.sounds; q('dbg-snd-sv').textContent = t.sounds + '%';
+      q('dbg-snd-mute').checked = !!t.mute;
+    },
+
     /* ---------- overlay (F10) ---------- */
     setOverlay(on) { D.overlay = on; const lb = document.getElementById('dbg-labels'); if (lb && !on) lb.style.display = 'none'; const b = document.getElementById('dbg-ov'); if (b) b.classList.toggle('on', on); },
     drawOverlay(g, cx, cy) {
@@ -463,7 +515,7 @@
 <div class="status" id="dbg-status"></div>
 <div class="tabs"><button data-f="problems">Problems</button><button data-f="activity">Activity</button><button data-f="all">Everything</button></div>
 <div class="list" id="dbg-list"></div>
-<div class="keys">F9 panel · F10 overlay · Ctrl walk through walls · Overlay colours: green action, blue touch, orange trainer sight, purple autorun, teal encounter area, grey dashed no active page, red squares blocked.</div>`;
+<div class="keys">F9 panel · F10 overlay · F8 mute sound · Ctrl walk through walls · Overlay colours: green action, blue touch, orange trainer sight, purple autorun, teal encounter area, grey dashed no active page, red squares blocked.</div>`;
       document.body.appendChild(p);
       p.querySelector('#dbg-x').onclick = () => D.toggle(false);
       p.querySelector('#dbg-ov').onclick = () => D.setOverlay(!D.overlay);

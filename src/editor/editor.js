@@ -19,6 +19,11 @@
       $('#chk-autolayer').addEventListener('change', e => { App.autoLayer = e.target.checked; try { localStorage.setItem('pgm.autoLayer', App.autoLayer ? '1' : '0'); } catch (err) { /* storage unavailable */ } UI.toast(App.autoLayer ? 'Auto layer on: picking a tile switches to the layer it belongs on' : 'Auto layer off: tiles are painted on whichever layer you choose'); });
       $('#chk-pass').addEventListener('change', e => { App.showPass = e.target.checked; MapEditor.render(); MapEditor.renderPalette(); });
       $('#chk-grid').addEventListener('change', e => { App.showGrid = e.target.checked; MapEditor.render(); });
+      try { App.showRulers = localStorage.getItem('pgm.rulers') !== '0'; } catch (e) { App.showRulers = true; }
+      $('#chk-rulers').checked = App.showRulers; document.body.classList.toggle('rulers', App.showRulers);
+      $('#chk-rulers').addEventListener('change', e => { App.showRulers = e.target.checked; document.body.classList.toggle('rulers', App.showRulers); try { localStorage.setItem('pgm.rulers', App.showRulers ? '1' : '0'); } catch (err) { /* storage unavailable */ } MapEditor.render(); });
+      $('#map-scroll').addEventListener('scroll', () => MapEditor.drawRulers());
+      window.addEventListener('resize', () => MapEditor.drawRulers());
       $('#zoom').addEventListener('change', e => App.setZoom(+e.target.value));
       $('#zoom-out').addEventListener('click', () => App.setZoom(App.zoom - 1));
       $('#zoom-in').addEventListener('click', () => App.setZoom(App.zoom + 1));
@@ -41,7 +46,7 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.16 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.17 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
       if (a === 'autosave') return AutoSave.settings();
       if (a === 'help') return Help.open();
       if (!App.proj) return UI.toast('Open or create a project first');
@@ -72,15 +77,15 @@
         return;
       }
       const k = e.key.toLowerCase();
-      const map = { m: () => App.setMode('map'), e: () => App.setMode('event'), h: () => App.setMode('height'), b: () => App.setTool('pencil'), r: () => App.setTool('rect'), f: () => App.setTool('fill'), x: () => App.setTool('erase'), i: () => App.setTool('pick'), s: () => App.setTool('select'),
+      const map = { m: () => App.setMode('map'), e: () => App.setMode('event'), h: () => App.setMode('height'), b: () => App.setTool('pencil'), r: () => App.setTool('rect'), f: () => App.setTool('fill'), x: () => App.setTool('erase'), s: () => App.setTool('select'),
         d: () => { const c = $('#chk-dim'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); }, p: () => { const c = $('#chk-pass'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); } };
       if (/^[1-9]$/.test(k) && App.map() && +k <= App.map().layers.length) { App.setLayer(+k - 1); e.preventDefault(); return; }
       if (map[k]) { map[k](); e.preventDefault(); }
       if (e.key === '+' || e.key === '=') { App.setZoom(App.zoom + 1); e.preventDefault(); }
       if (e.key === '-' || e.key === '_') { App.setZoom(App.zoom - 1); e.preventDefault(); }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'map' && MapEditor.sel) { e.preventDefault(); MapEditor.clearSelection(); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'map' && MapEditor.sel) { e.preventDefault(); MapEditor.clearSelection(e.shiftKey); }
       const nudge = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-      if (nudge && App.mode === 'map' && App.tool === 'select' && MapEditor.sel) { e.preventDefault(); MapEditor.moveSelection(nudge[0], nudge[1]); }
+      if (nudge && App.mode === 'map' && App.tool === 'select' && MapEditor.sel) { e.preventDefault(); MapEditor.moveSelection(nudge[0], nudge[1], e.shiftKey); }
       if (e.key === 'Escape' && MapEditor.sel) { MapEditor.sel = null; MapEditor.render(); App.toolLabel(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'event' && App.selectedEventId) { e.preventDefault(); App.deleteEvent(App.selectedEventId); }
       if (e.key === 'Enter' && App.mode === 'event' && App.selectedEvent()) { e.preventDefault(); const se = App.selectedEvent(); se.quick ? QuickEvent.edit(se) : EventEditor.open(se); }
@@ -117,7 +122,7 @@
       const t = document.getElementById('tb-layer'); if (!t) return;
       const m = App.map(), info = m && m.layerInfo && m.layerInfo[App.layer];
       t.classList.toggle('tool-hint', App.tool === 'select' || App.tool === 'pick');
-      if (App.mode === 'map' && App.tool === 'select') { t.textContent = MapEditor.sel ? 'Drag inside the box to move · arrow keys nudge · Delete clears · Esc' : 'Drag a box over tiles to select them'; t.title = 'Select tool (S): drag over the map to select squares, then drag inside the selection (or use the arrow keys) to move the tiles on every unlocked layer.'; return; }
+      if (App.mode === 'map' && App.tool === 'select') { t.textContent = MapEditor.sel ? 'Moving layer ' + (App.layer + 1) + (info ? ' (' + info.name + ')' : '') + ': drag inside the box · arrow keys · Delete · Esc' : 'Drag a box over tiles to select them'; t.title = 'Select tool (S): drag over the map to select squares, then drag inside the selection (or use the arrow keys) to move the tiles on that layer. Other layers stay where they are. Hold Shift to move or clear every unlocked layer.'; return; }
       if (App.mode === 'map' && App.tool === 'pick') { t.textContent = 'Click a tile on the map to paint with it'; t.title = 'Eyedropper (I)'; return; }
       t.textContent = info ? 'Painting on: ' + (App.layer + 1) + '. ' + info.name : ''; t.title = t.textContent + ' (change it in the Layers panel or with keys 1–9)';
     },
@@ -486,9 +491,10 @@
     async deleteEvent(id) {
       const m = App.map(); const ev = m.events.find(e => e.id === id);
       if (!ev) return;
+      MapEditor.pushUndo(); // Undo brings it back
       m.events = m.events.filter(e => e.id !== id);
       App.selectedEventId = null; App.markDirty(); MapEditor.render(); App.renderInspector();
-      UI.toast('Deleted ' + ev.name);
+      UI.toast('Deleted ' + ev.name + '. Undo (Ctrl+Z) brings it back.');
     },
     setStart(x, y) {
       App.proj.system.start = { mapId: App.mapId, x, y, dir: (App.proj.system.start || {}).dir || 'down' };

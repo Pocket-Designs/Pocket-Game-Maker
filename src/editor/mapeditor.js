@@ -246,6 +246,52 @@
         g.strokeStyle = 'rgba(255,159,67,.8)'; g.setLineDash([4, 3]); g.lineWidth = 1;
         g.strokeRect(this.hover.x * S + .5, this.hover.y * S + .5, S - 1, S - 1); g.setLineDash([]);
       }
+      this.drawRulers();
+    },
+
+    /* ---------- rulers: square numbers along the top (X) and left (Y), as in the status bar and event positions ---------- */
+    drawRulers() {
+      const rx = document.getElementById('ruler-x'), ry = document.getElementById('ruler-y'), m = App.map();
+      if (!rx || !ry) return;
+      if (!App.showRulers || !m) { rx.width = ry.width = 0; return; }
+      const center = rx.parentNode.getBoundingClientRect(), cr = this.canvas.getBoundingClientRect();
+      const S = this.ts * App.zoom, W = Math.round(center.width), H = Math.round(center.height), RX = 18, RY = 26;
+      const ox = cr.left - center.left, oy = cr.top - center.top;
+      const step = S >= 24 ? 1 : S >= 14 ? 2 : 5; // label every square when there is room
+      const hv = this.hover, ev = App.mode === 'event' && App.selectedEvent && App.selectedEvent();
+      const sel = App.mode === 'map' && App.tool === 'select' && this.sel;
+      // top ruler (X)
+      rx.width = W; rx.height = RX; rx.style.width = W + 'px';
+      let g = rx.getContext('2d');
+      g.fillStyle = '#171a21'; g.fillRect(0, 0, W, RX);
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RX - 1, W, 1);
+      const markX = (x, w, col) => { g.fillStyle = col; g.fillRect(ox + x * S, 0, w * S, RX - 1); };
+      if (sel) markX(sel.x, sel.w, 'rgba(89,180,255,.25)');
+      if (ev) markX(ev.x, 1, 'rgba(255,159,67,.35)');
+      if (hv) markX(hv.x, 1, 'rgba(255,211,107,.35)');
+      g.font = '10px ui-monospace, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let x = 0; x <= m.width; x++) {
+        const px = Math.round(ox + x * S) + .5; if (px < RY - 2 || px > W + 2) continue;
+        const big = x % step === 0;
+        g.fillStyle = 'rgba(255,255,255,' + (x % 10 === 0 ? .45 : .2) + ')'; g.fillRect(px - .5, big ? RX - 7 : RX - 4, 1, big ? 6 : 3);
+        if (big && x < m.width) { const on = (hv && hv.x === x) || (ev && ev.x === x); g.fillStyle = on ? '#ffd36b' : (x % 10 === 0 ? '#cfd3dc' : '#8b90a0'); g.fillText(String(x), px + S / 2, 7.5); }
+      }
+      // left ruler (Y)
+      ry.width = RY; ry.height = H; ry.style.height = H + 'px';
+      g = ry.getContext('2d');
+      g.fillStyle = '#171a21'; g.fillRect(0, 0, RY, H);
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(RY - 1, 0, 1, H);
+      const markY = (y, h, col) => { g.fillStyle = col; g.fillRect(0, oy + y * S, RY - 1, h * S); };
+      if (sel) markY(sel.y, sel.h, 'rgba(89,180,255,.25)');
+      if (ev) markY(ev.y, 1, 'rgba(255,159,67,.35)');
+      if (hv) markY(hv.y, 1, 'rgba(255,211,107,.35)');
+      g.font = '10px ui-monospace, Consolas, monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
+      for (let y = 0; y <= m.height; y++) {
+        const py = Math.round(oy + y * S) + .5; if (py < RX - 2 || py > H + 2) continue;
+        const big = y % step === 0;
+        g.fillStyle = 'rgba(255,255,255,' + (y % 10 === 0 ? .45 : .2) + ')'; g.fillRect(big ? RY - 7 : RY - 4, py - .5, big ? 6 : 3, 1);
+        if (big && y < m.height) { const on = (hv && hv.y === y) || (ev && ev.y === y); g.fillStyle = on ? '#ffd36b' : (y % 10 === 0 ? '#cfd3dc' : '#8b90a0'); g.fillText(String(y), RY - 8, py + S / 2); }
+      }
     },
 
     cellFlags(m, tsd, x, y) { return MF.Layers.cellFlags(m, tsd, x, y); },
@@ -334,7 +380,7 @@
         if (li.visible === false && App.tool !== 'pick' && App.tool !== 'select') { UI.toast('The layer “' + li.name + '” is hidden. Show it in the Layers panel to paint on it.'); return; }
         if (App.tool === 'pick') { this.pickTop(c.x, c.y); return; }
         if (App.tool === 'select') {
-          if (this.sel && this.inSel(c.x, c.y)) this.drag = { kind: 'moveSel', sx: c.x, sy: c.y };
+          if (this.sel && this.inSel(c.x, c.y)) this.drag = { kind: 'moveSel', sx: c.x, sy: c.y, all: e.shiftKey };
           else { this.sel = null; this.drag = { kind: 'select', sx: c.x, sy: c.y }; }
           this.render(); return;
         }
@@ -383,7 +429,9 @@
         else document.getElementById('st-tile').textContent = 'Layer ' + (App.layer + 1) + ' (' + ((m.layerInfo[App.layer] || {}).name || '') + ') tile ' + (t < 0 ? '—' : t + tname) + '  ·  ' + (f.pass ? 'passable' : 'blocked') + (f.enc ? ' · encounters' : '') + (ev ? '  ·  event: ' + ev.name : '');
       }
       // cursor: a move cross over the selection, crosshair for Select and Eyedropper
-      const cur = App.mode === 'map' && App.tool === 'select' ? (this.drag && this.drag.kind === 'moveSel' ? 'grabbing' : c.inside && this.inSel(c.x, c.y) ? 'move' : 'crosshair') : App.mode === 'map' && App.tool === 'pick' ? 'crosshair' : '';
+      const cur = App.mode === 'map' && App.tool === 'select' ? (this.drag && this.drag.kind === 'moveSel' ? 'grabbing' : c.inside && this.inSel(c.x, c.y) ? 'move' : 'crosshair')
+        : App.mode === 'map' && App.tool === 'pick' ? 'crosshair'
+        : App.mode === 'event' ? (this.drag && this.drag.kind === 'event' ? 'grabbing' : c.inside && this.eventAt(c.x, c.y) ? 'grab' : '') : '';
       if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
       if (this.drag && this.drag.kind === 'paint' && c.inside) this.paintAt(c.x, c.y);
       if (this.drag && this.drag.kind === 'height' && c.inside) HeightTools.paint(c.x, c.y);
@@ -404,10 +452,15 @@
       }
       if (d.kind === 'select' && this.hover) {
         this.sel = this.normRect(d.sx, d.sy, this.hover.x, this.hover.y);
-        UI.toast('Selected ' + this.sel.w + '×' + this.sel.h + '. Now drag inside the box (or use the arrow keys) to move it. Lock Ground first to move only what stands on it.');
+        // with Auto layer on, the selection works on the top layer that has something in it (a fridge, not the floor under it)
+        let L = App.layer;
+        if (App.autoLayer) { const top = this.topLayerIn(this.sel); if (top >= 0) L = top; }
+        if (L !== App.layer) App.setLayer(L, true);
+        const li = m.layerInfo[App.layer] || {};
+        UI.toast('Selected ' + this.sel.w + '×' + this.sel.h + ' on layer ' + (App.layer + 1) + ' (' + (li.name || '') + '). Drag inside the box, or use the arrow keys, to move it. Other layers stay where they are (hold Shift to move every layer).');
         App.toolLabel();
       }
-      if (d.kind === 'moveSel' && this.hover) this.moveSelection(this.hover.x - d.sx, this.hover.y - d.sy);
+      if (d.kind === 'moveSel' && this.hover) this.moveSelection(this.hover.x - d.sx, this.hover.y - d.sy, d.all);
       if (d.kind === 'area' && this.hover) {
         const r = this.normRect(d.sx, d.sy, this.hover.x, this.hover.y);
         this.area = (r.w > 1 || r.h > 1) ? r : null;
@@ -530,32 +583,62 @@
       return -1;
     },
     inSel(x, y) { const s = this.sel; return !!s && x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h; },
-    // Layers the select tool works on: every layer that is shown and not locked.
-    selLayers() { const m = App.map(); return m.layers.map((_, L) => L).filter(L => { const li = m.layerInfo[L] || {}; return !li.locked && li.visible !== false; }); },
-    // Move the selected tiles by (dx, dy) on every unlocked, visible layer. What they land on is replaced; where they were is left empty.
-    moveSelection(dx, dy) {
+    // Layers the select tool works on: the current layer only, or (all = true, Shift) every layer that is shown and not locked.
+    selLayers(all) {
+      const m = App.map(), ok = L => { const li = m.layerInfo[L] || {}; return !li.locked && li.visible !== false; };
+      if (all) return m.layers.map((_, L) => L).filter(ok);
+      return ok(App.layer) ? [App.layer] : [];
+    },
+    // The highest shown, unlocked layer that has a tile inside rectangle r (-1 if none).
+    topLayerIn(r) {
+      const m = App.map();
+      for (let L = m.layers.length - 1; L >= 0; L--) {
+        const li = m.layerInfo[L] || {}; if (li.locked || li.visible === false) continue;
+        for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (m.layers[L][y * m.width + x] >= 0) return L;
+      }
+      return -1;
+    },
+    // Move the selected tiles by (dx, dy) on the current layer (or every unlocked layer with all = true).
+    // Where they were is left empty; empty squares in the selection don't wipe out what they land on.
+    moveSelection(dx, dy, all) {
       const s = this.sel, m = App.map(); if (!s || (!dx && !dy)) return;
+      const Ls = this.selLayers(all);
+      if (!Ls.length) { const li = m.layerInfo[App.layer] || {}; UI.toast('The layer “' + (li.name || '') + '” is ' + (li.locked ? 'locked' : 'hidden') + '. Unlock or show it in the Layers panel to move its tiles.'); return; }
       this.pushUndo();
-      const Ls = this.selLayers(), lifted = Ls.map(L => { const a = []; for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) a.push(m.layers[L][y * m.width + x]); return a; });
+      const lifted = Ls.map(L => { const a = []; for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) a.push(m.layers[L][y * m.width + x]); return a; });
       Ls.forEach(L => { for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) m.layers[L][y * m.width + x] = -1; });
       Ls.forEach((L, k) => {
         let i = 0;
         for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++, i++) {
           const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= m.width || ny >= m.height) continue;
-          m.layers[L][ny * m.width + nx] = lifted[k][i];
+          if (lifted[k][i] >= 0) m.layers[L][ny * m.width + nx] = lifted[k][i];
         }
       });
+      // events inside the box move with it (unless something else is already where they would land)
+      const moving = m.events.filter(ev => this.inSel(ev.x, ev.y));
+      let stuck = 0;
+      moving.forEach(ev => {
+        const tx = ev.x + dx, ty = ev.y + dy;
+        if (tx < 0 || ty < 0 || tx >= m.width || ty >= m.height || m.events.some(o => o !== ev && !moving.includes(o) && o.x === tx && o.y === ty)) { stuck++; return; }
+        ev.x = tx; ev.y = ty;
+      });
+      if (stuck) UI.toast(stuck + ' event' + (stuck > 1 ? 's' : '') + ' stayed where ' + (stuck > 1 ? 'they were' : 'it was') + ': there is another event, or the edge of the map, in the way.');
+      if (moving.length) App.renderInspector();
       const nx = Math.max(0, s.x + dx), ny = Math.max(0, s.y + dy);
       this.sel = { x: nx, y: ny, w: Math.min(m.width, s.x + dx + s.w) - nx, h: Math.min(m.height, s.y + dy + s.h) - ny };
       if (this.sel.w <= 0 || this.sel.h <= 0) this.sel = null;
       this.cacheMapId = null; App.markDirty(); this.render(); App.toolLabel();
     },
-    clearSelection() {
+    clearSelection(all) {
       const s = this.sel, m = App.map(); if (!s) return;
+      if (!this.selLayers(all).length) { UI.toast('That layer is locked or hidden. Unlock or show it in the Layers panel first.'); return; }
       this.pushUndo();
-      this.selLayers().forEach(L => { for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) m.layers[L][y * m.width + x] = -1; });
-      this.cacheMapId = null; App.markDirty(); this.render();
-      UI.toast('Cleared ' + s.w + '×' + s.h + ' squares');
+      this.selLayers(all).forEach(L => { for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) m.layers[L][y * m.width + x] = -1; });
+      // Shift+Delete clears everything in the box, events included
+      let gone = 0;
+      if (all) { const before = m.events.length; m.events = m.events.filter(ev => !this.inSel(ev.x, ev.y)); gone = before - m.events.length; if (gone && m.events.every(ev => ev.id !== App.selectedEventId)) App.selectedEventId = null; }
+      this.cacheMapId = null; App.markDirty(); this.render(); if (gone) App.renderInspector();
+      UI.toast('Cleared ' + s.w + '×' + s.h + ' squares ' + (all ? 'on every unlocked layer' + (gone ? ' and deleted ' + gone + ' event' + (gone > 1 ? 's' : '') : '') : 'on layer ' + (App.layer + 1)) + '. Undo brings ' + (gone ? 'them' : 'it') + ' back.');
     },
     drawSelection(g, S, ts) {
       const m = App.map();
@@ -566,8 +649,8 @@
       if (this.drag && this.drag.kind === 'moveSel' && this.hover) {
         ox = this.hover.x - this.drag.sx; oy = this.hover.y - this.drag.sy;
         // show the lifted tiles at their new place
-        g.fillStyle = 'rgba(10,12,18,.55)'; g.fillRect(s.x * S, s.y * S, s.w * S, s.h * S);
-        if (this.tsImg) this.selLayers().forEach(L => {
+        g.fillStyle = 'rgba(10,12,18,.3)'; g.fillRect(s.x * S, s.y * S, s.w * S, s.h * S);
+        if (this.tsImg) this.selLayers(this.drag.all).forEach(L => {
           for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) {
             const t = m.layers[L][y * m.width + x]; if (t < 0) continue;
             g.drawImage(this.tsImg, (t % this.cols) * ts, Math.floor(t / this.cols) * ts, ts, ts, (x + ox) * S, (y + oy) * S, S, S);

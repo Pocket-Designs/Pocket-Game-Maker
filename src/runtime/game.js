@@ -634,7 +634,7 @@
       const wrap = document.createElement('div'), video = document.createElement('video');
       wrap.className = 'movie' + (c.fit === 'fill' ? ' fill' : '');
       video.src = G.asset(c.file); video.playsInline = true; video.preload = 'auto';
-      const sv = A && A.settings ? (A.settings.bgmVolume ?? 80) / 100 : 1;
+      const sv = A && A.bgmLevel ? A.bgmLevel() : 1;
       video.volume = Math.max(0, Math.min(1, ((c.volume ?? 100) / 100) * sv));
       wrap.appendChild(video);
       let hint = null;

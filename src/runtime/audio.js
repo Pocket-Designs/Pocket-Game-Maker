@@ -6,6 +6,10 @@
 
   const A = window.GameAudio = {
     ctx: null, cache: {}, bgm: null, stack: [], projectPath: '', settings: {},
+    // Playtest sound control (set by the playtest debugger; exported games leave it at full): 0–100 each, plus mute.
+    test: { music: 100, sounds: 100, mute: false },
+    bgmLevel() { const t = A.test; return t.mute ? 0 : ((A.settings.bgmVolume ?? 80) / 100) * ((t.music ?? 100) / 100); },
+    sfxLevel() { const t = A.test; return t.mute ? 0 : ((A.settings.sfxVolume ?? 80) / 100) * ((t.sounds ?? 100) / 100); },
     init(projectPath, settings) {
       A.projectPath = projectPath;
       A.settings = Object.assign({ bgmVolume: 80, sfxVolume: 80, sfx: {} }, settings || {});
@@ -18,7 +22,7 @@
         window.addEventListener('keydown', wake); window.addEventListener('mousedown', wake);
       } catch (e) { console.warn('Audio unavailable', e); A.ctx = null; }
     },
-    applyVolumes() { if (!A.ctx) return; A.bgmGain.gain.value = (A.settings.bgmVolume ?? 80) / 100; A.sfxGain.gain.value = (A.settings.sfxVolume ?? 80) / 100; },
+    applyVolumes() { if (!A.ctx) return; A.bgmGain.gain.value = A.bgmLevel(); A.sfxGain.gain.value = A.sfxLevel(); },
     load(rel) {
       if (!A.ctx || !rel) return Promise.resolve(null);
       if (!A.cache[rel]) A.cache[rel] = window.api.readAsset(A.projectPath, rel)
@@ -72,7 +76,7 @@
       A.bgmGain.gain.cancelScheduledValues(t); A.bgmGain.gain.setValueAtTime(A.bgmGain.gain.value, t); A.bgmGain.gain.linearRampToValueAtTime(0, t + 0.15);
       const src = A.ctx.createBufferSource(); src.buffer = buf; src.connect(A.sfxGain); src.start();
       await new Promise(r => { src.onended = r; setTimeout(r, buf.duration * 1000 + 300); });
-      const t2 = A.ctx.currentTime, vol = (A.settings.bgmVolume ?? 80) / 100;
+      const t2 = A.ctx.currentTime, vol = A.bgmLevel();
       A.bgmGain.gain.cancelScheduledValues(t2); A.bgmGain.gain.setValueAtTime(0, t2); A.bgmGain.gain.linearRampToValueAtTime(vol, t2 + 0.6);
     },
 

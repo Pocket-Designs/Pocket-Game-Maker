@@ -35,7 +35,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.16` then `git push origin v0.9.16`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.17` then `git push origin v0.9.17`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -55,7 +55,7 @@ The builds are unsigned unless you add certificates as repository secrets (liste
 | **Passability** toggle | Red = blocked, green = wild-encounter tiles. |
 | **Zoom** | **−** and **+** either side of the zoom box (100–400%), the **−** / **+** keys, or Ctrl + mouse wheel over the map. Zoom only changes how big the map looks while you edit. |
 
-Keyboard: `M`/`E`/`H` modes · `B` `R` `F` `X` tools · `I` eyedropper · `S` select · `1`–`9` layers · `D` dim other layers · `P` passability · `Ctrl+S` save · `F5` playtest · `F9` database.
+Keyboard: `M`/`E`/`H` modes · `B` `R` `F` `X` tools · `S` select · `1`–`9` layers · `D` dim other layers · `P` passability · `Ctrl+S` save · `F5` playtest · `F9` database.
 
 ### Layers
 
@@ -103,11 +103,13 @@ The sample game's **Hilltop Trail** (east of Lakeside) shows it all: a plateau w
 - Set both in **Database → Tilesets → Autotiles & animation** (click a tile). Autotile parts and later frames are dimmed in the palette and marked **A** / **▶**.
 - The Outdoor tileset includes an animated **water** autotile and a **dirt path** autotile.
 
-### Eyedropper, Select and the Maps list
+### Select, rulers, events and the Maps list
 
-- **Eyedropper** (`I`, toolbar): click a tile on the map to paint with it; it takes the tile you see on top, and switches to the Pencil and that tile's layer.
-- **Select** (`S`, toolbar): drag a box over squares (or click one), then drag inside the box, or use the arrow keys, to move the tiles (on every shown, unlocked layer; lock Ground to move only what stands on it). `Delete` clears, `Esc` lets go, Undo puts it back.
+- **Select** (`S`, toolbar): drag a box over squares (or click one), then drag inside the box, or use the arrow keys, to move the tiles. Only one layer moves: with Auto layer on, the top layer that has something in the box (a fridge moves, the floor under it stays). Hold `Shift` to move or clear every unlocked layer. `Delete` clears, `Esc` lets go, Undo puts it back.
 - **Maps list:** drag maps up and down to change their order.
+- **Rulers** (toolbar tick box): square numbers along the top (X) and left (Y) of the map, with the square under the mouse and the selected event highlighted, for lining up doors and exits between maps.
+- **Moving and deleting events:** in Events mode, drag and drop an event, or select it and press `Delete` (Undo brings it back); in Map mode, events inside a Select box move with it, and `Shift+Delete` clears the box and deletes its events.
+- **Playtest sound:** the 🔊 button in the top-right corner of a playtest turns the music and sounds down or off (`F8` mutes); playtests only.
 
 ### Several tilesets on one map
 
@@ -336,7 +338,7 @@ src/editor/                Editor UI: map editor, event editor, database
 src/shared/tiles.js        Tile drawing: autotiles and animated tiles (editor and game)
 src/shared/audio.js        Music and sound slots and their presets
 src/runtime/               Game runtime: map, events, battle scene, menus, shop, audio
-src/runtime/debugger.js    Playtest debugger (F9 panel, F10 overlay); left out of exported games
+src/runtime/debugger.js    Playtest debugger (F9 panel, F10 overlay, 🔊 sound / F8); left out of exported games
 src/runtime/scenes.js      Opening, new-game and ending scenes (movies, slides, text, credits roll)
 src/runtime/worldmap.js    The world map screen and fast travel
 src/shared/heights.js      2.5D: height levels, stairs, ledges, shapes and view settings (editor, game and tests)

@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.16 · 28 December 2026 · Pocket-Designs
+Version 0.9.17 · 28 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.16.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.17.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -94,11 +94,10 @@ Map mode (`M`) is where you paint the world. Pick tiles in the palette, choose a
 | ▭ Rect | `R` | Drag a rectangle; it fills with the selected tiles when you let go. A multi-tile selection repeats as a pattern. |
 | ◧ Fill | `F` | Fills every connected tile that matches the one you clicked, on the current layer only. |
 | ⌫ Erase | `X` | Clears one tile on the current layer. |
-| Eyedropper | `I` | Click a tile on the map to paint with it, like the eyedropper in Paint. It takes the tile you can see on top at that square, switches to the Pencil and to that tile's layer. |
-| Select | `S` | Two steps, like Paint: first drag a box over the squares you want (or click one square). Then drag inside the box to move those tiles, or nudge them one square at a time with the arrow keys. `Delete` clears them and `Esc` lets go. The label after the tools tells you which step you are on, and the mouse pointer becomes a move cross over the selection. |
+| Select | `S` | Two steps, like Paint: first drag a box over the squares you want (or click one square). Then drag inside the box to move those tiles, or nudge them one square at a time with the arrow keys. Only that layer moves (hold `Shift` for every layer). `Delete` clears them and `Esc` lets go. The label after the tools tells you which step you are on, and the mouse pointer becomes a move cross over the selection. |
 | Right-click |  | Picks up the tile under the mouse on the current layer (or the layers below it) and switches to the Pencil. |
 
-**Moving tiles with Select.** The selection moves the tiles on every layer that is shown and not locked, and leaves those squares empty where the tiles were. To move only what stands on the ground (a tree, a house, a fence) and leave the grass, lock the **Ground** layer first with its padlock in the Layers panel. Events stay where they are; move them in Events mode. **Undo** puts everything back.
+**Moving tiles with Select.** Select works on **one layer**: the other layers stay exactly where they are. With **Auto layer** on, the selection picks the top layer that has something in the box, so selecting a fridge moves the fridge (Obstacles) and leaves the floor (Ground) underneath. With Auto layer off, it uses the layer you are painting on. The label after the tools says which layer will move. Squares that are empty on that layer don't wipe out what they are dropped onto. Hold **Shift** while you drag, press an arrow key or press `Delete` to work on every shown, unlocked layer at once, for example to move a whole house with its floor. Events stay where they are; move them in Events mode. **Undo** puts everything back.
 
 ![Moving a selection of trees with the Select tool](images/user-guide/34-moving-selected-tiles-with-the-select-tool.png)
 
@@ -214,6 +213,10 @@ There are two ways to take the player to another map. Use whichever suits the pl
 - Linked edges show as a yellow band with the other map's name along that side of the map.
 - Leave a gap in the trees or walls where the player should cross, and make sure the squares on both sides can be walked on.
 
+**Rulers.** The numbers along the top (X) and left (Y) of the map are the square numbers that the **Go to map**, **X** and **Y** boxes use, counting from 0 at the top-left. The square under the mouse and the selected event are highlighted on both rulers, and the status bar shows the same X and Y. Open the other map to read off where its door is, then type those numbers into the exit. Turn the rulers off with the **Rulers** tick box in the toolbar.
+
+![The rulers along the top and left of the map](images/user-guide/35-rulers-along-the-top-and-left-of-the-map.png)
+
 **Exit / door: step on a square, or open a door.** This suits doorways, stairs, cave entrances and anywhere the two places aren't side by side. In Events mode, right-click the square and choose **Quick event: Exit / door**, then choose:
 
 - **How it works:** *Walk onto the square* for doorways, stairs and cave mouths, or *Face it and press the action button* for a door the player opens.
@@ -292,8 +295,10 @@ An **event** is anything on a map that does something: a person who talks, a tra
 ### Placing and arranging events
 
 - **Double-click** an empty square to create an event; the event editor opens straight away.
-- **Click** an event to select it, and **drag** it to move it. Two events can't share a square.
+- **Click** an event to select it, then **drag and drop** it to move it. The pointer turns into a hand over an event, and the event follows the mouse while you drag. Two events can't share a square.
+- In Map mode, the **Select** tool also moves events: any event inside the box moves with the tiles.
 - **Double-click** or press `Enter` on a selected event to edit it. `Delete` removes it.
+- **Delete an event:** select it and press `Delete`, click **Delete** in the inspector, or right-click it and choose **Delete event**. In Map mode, select a box with the Select tool and press `Shift+Delete` to clear the tiles on every layer and delete the events inside it. **Undo** (`Ctrl+Z`) brings deleted events back.
 - `Ctrl+C` copies the selected event. Right-click an empty square and choose **Paste event** to place a copy.
 - **Right-click** any square for: New event here, Edit, Copy, Paste, Delete, **Set player start here** and **Playtest from here**.
 
@@ -952,6 +957,7 @@ Before you release a game, open **Database → Credits**, click **Not recorded**
 
 - A normal playtest starts at the **title screen** you set up in Database → Menus & screens: New Game, Continue from a save, and, if you turned them on, Credits, Licence and Quit. On the Credits and Licence screens, use the arrow keys to scroll and X to go back.
 - **Playtest from here** (right-click a square in Events mode) skips the title and starts a new game on that square. It's the fastest way to test one area.
+- **Sound while you test:** click **🔊 Music** in the top-right corner of the playtest window to turn the music and the sound effects up, down or off, or press `F8` to mute everything. This only affects playtests, and Pocket-Game-Maker remembers it for the next one. Your game's own volume settings (its Options menu) are not changed.
 
 ### Controls
 
@@ -1253,7 +1259,8 @@ The store images are drawn from your key art, title and first three monsters: St
 | `Ctrl+E` | Export Game |
 | `M` / `E` / `H` | Map mode / Events mode / Height mode (2.5D) |
 | `B` / `R` / `F` / `X` | Pencil / Rect / Fill / Erase |
-| `I` / `S` | Eyedropper / Select (map editor) |
+| `S` | Select (map editor) |
+| `Shift` + drag, arrow key or `Delete` | With Select: every unlocked layer, not just one |
 | `1` to `9` | Paint on layer 1 to 9 |
 | `D` | Dim other layers on or off |
 | `P` | Show or hide passability |
