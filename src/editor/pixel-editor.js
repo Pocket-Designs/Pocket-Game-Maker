@@ -1,7 +1,7 @@
 /* Pixel editor: draw and edit tilesets, character sheets, monsters, furniture, clothes and backgrounds
    without leaving Pocket-Game-Maker.
 
-   Tools: pencil, eraser, fill, colour picker, line, rectangle, ellipse, triangle (outline or filled), select
+   Tools: pencil, eraser, fill, eyedropper, line, rectangle, ellipse, triangle (outline or filled), select
    (move, copy, cut, paste, delete, flip, rotate). Layers (add, duplicate, hide, opacity, reorder, merge, delete),
    a colour palette saved with the project, undo and redo, zoom and pan, a tile or frame grid, and the art
    templates as a guide layer underneath. Previews: actual size, a character sheet walking, an autotile joined up.
@@ -39,7 +39,7 @@
   ];
   const TPL_URL = f => '../../templates/art-templates/' + f;
   const TOOLS = [
-    ['pencil', '✎', 'Pencil (B)', 'b'], ['eraser', '⌫', 'Eraser (E)', 'e'], ['fill', '▧', 'Fill (G)', 'g'], ['picker', '⊙', 'Colour picker (I, or Alt+click)', 'i'],
+    ['pencil', '✎', 'Pencil (B)', 'b'], ['eraser', '⌫', 'Eraser (E)', 'e'], ['fill', '▧', 'Fill (G)', 'g'], ['picker', '⊙', 'Eyedropper: take a colour from the picture (I, or Alt+click)', 'i'],
     ['line', '╱', 'Line (L)', 'l'], ['rect', '▭', 'Rectangle (U). Shift: square', 'u'], ['ellipse', '◯', 'Circle / ellipse (O). Shift: circle', 'o'],
     ['triangle', '△', 'Triangle (T)', 't'], ['select', '⬚', 'Select (M): drag to select, drag inside to move', 'm']
   ];
@@ -49,6 +49,19 @@
   const ctxOf = c => c.getContext('2d', { willReadFrequently: true });
   const hex2rgba = (hex, a = 255) => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; };
   const rgba2hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+  // HSV ↔ RGB for the colour picker (h 0–360, s and v 0–1). keep = the last hsv, so greys and black keep their hue.
+  const rgb2hsv = (c, keep) => {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let hh = keep ? keep[0] : 0;
+    if (d) hh = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    if (hh < 0) hh += 360;
+    const sat = mx ? d / mx : (keep ? keep[1] : 0);
+    return [hh, mx ? sat : (keep ? keep[1] : 0), mx];
+  };
+  const hsv2rgb = (hh, sat, v) => {
+    const f = n => { const k = (n + hh / 60) % 6; return Math.round(255 * (v - v * sat * Math.max(0, Math.min(k, 4 - k, 1)))); };
+    return [f(5), f(3), f(1)];
+  };
   const cloneCanvas = src => { const c = newCanvas(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; };
   // File names: lower case letters, numbers and hyphens (like the library's sign-post.png).
   const fileSlug = (name, fallback) => String(name || '').toLowerCase().replace(/\.png$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || fallback;
@@ -150,9 +163,55 @@
     },
 
     async editTileset() {
-      const ts = App.tileset && App.tileset();
+      const ts = window.TileMix ? TileMix.currentSource() : App.tileset && App.tileset(); // a combined tileset: edit the tileset shown in the palette
       if (!ts || !ts.image) return UI.toast('This map has no tileset picture to edit');
       return PE.edit(ts.image);
+    },
+
+    /* Add new tiles to an existing tileset: opens its picture with a new row of empty tiles at the bottom.
+     * Rows only ever go on the bottom, so every tile already on a map keeps its number. */
+    async addTiles(ts) {
+      ts = ts || (window.TileMix ? TileMix.currentSource() : App.tileset && App.tileset());
+      if (ts && window.TileMix && TileMix.isCombined(ts)) ts = TileMix.byId(ts.parts[0].id);
+      if (!ts || !ts.image) return UI.toast('This map has no tileset picture to add tiles to');
+      const done = PE.edit(ts.image); // resolves when the pixel editor closes
+      for (let i = 0; i < 150 && !(PE.S && PE.S.modal && PE.S.origRel === ts.image); i++) await new Promise(r => setTimeout(r, 30));
+      if (!PE.S || PE.S.origRel !== ts.image || PE.S.kind !== 'tilesets') return done;
+      PE.addTileRows(1);
+      UI.toast('A new row of empty tiles is at the bottom. Draw them (or use Import tiles…), then Save.');
+      return done;
+    },
+    // Make the tileset taller by `rows` rows of tiles (all layers), optionally filling them with the tiles of `img`.
+    addTileRows(rows, img) {
+      const S = PE.S, T = (S.grid && S.grid[1]) || 16, cols = Math.max(1, Math.floor(S.w / T));
+      PE.commitFloat(); S.sel = null;
+      if (img) { const n = Math.floor(img.width / T) * Math.floor(img.height / T); rows = Math.max(1, Math.ceil(n / cols)); }
+      const top = S.h;
+      PE.checkpoint();
+      S.h += rows * T;
+      S.layers.forEach(L => { const c = newCanvas(S.w, S.h); c.getContext('2d').drawImage(L.canvas, 0, 0); L.canvas = c; });
+      if (img) {
+        const g = S.layers[S.active].canvas.getContext('2d'), ic = Math.floor(img.width / T), n = ic * Math.floor(img.height / T);
+        for (let i = 0; i < n; i++) g.drawImage(img, (i % ic) * T, Math.floor(i / ic) * T, T, T, (i % cols) * T, top + Math.floor(i / cols) * T, T, T);
+      }
+      PE.changed(); PE.renderLayers(); PE.fit(); PE.render(); PE.buildPreview && PE.buildPreview();
+      return rows;
+    },
+    // Import tiles from a PNG: each square of the picture becomes a new tile at the bottom of the tileset.
+    importTiles() {
+      const inp = h('input', { type: 'file', accept: 'image/png,image/gif,image/webp,image/jpeg', style: { display: 'none' } });
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = async () => {
+          const img = await loadImg(rd.result), T = (PE.S.grid && PE.S.grid[1]) || 16;
+          if (!img || img.width < T || img.height < T) return UI.toast('That picture is smaller than one ' + T + '×' + T + ' tile.');
+          const rows = PE.addTileRows(0, img);
+          UI.toast('Added ' + Math.floor(img.width / T) * Math.floor(img.height / T) + ' tiles in ' + rows + ' new row' + (rows > 1 ? 's' : '') + ' at the bottom. Save to use them.');
+        };
+        rd.readAsDataURL(f);
+      };
+      document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000);
     },
 
     async open(o) {
@@ -271,6 +330,9 @@
       if (S.tool === 'picker') el.append(h('span', { class: 'muted' }, 'Click the picture to take a colour (from all visible layers). Alt+click does this with any tool.'));
       if (S.tool === 'fill') el.append(h('span', { class: 'muted' }, 'Fills touching pixels of the same colour on the current layer.'));
       el.append(h('span', { class: 'tb-spacer' }));
+      if (S.kind === 'tilesets') el.append(
+        h('button', { class: 'small', title: 'Add a row of empty tiles at the bottom of the tileset. Tiles already on your maps keep their place.', onclick: () => PE.addTileRows(1) }, '+ Row of tiles'),
+        h('button', { class: 'small', title: 'Add the tiles from a picture to the bottom of the tileset', onclick: () => PE.importTiles() }, 'Import tiles…'));
       if (S.grid) el.append(h('label', { class: 'pe-chk', title: 'Grid (#)' }, h('input', { type: 'checkbox', checked: S.showGrid, onchange: e => { S.showGrid = e.target.checked; PE.render(); } }), 'Grid ' + S.grid[0] + '×' + S.grid[1]));
       el.append(h('button', { class: 'small', title: 'Zoom out (−)', onclick: () => PE.zoomBy(-1) }, '−'), h('span', { class: 'pe-zoom' }, S.zoom * 100 + '%'),
         h('button', { class: 'small', title: 'Zoom in (+)', onclick: () => PE.zoomBy(1) }, '+'), h('button', { class: 'small', title: 'Fit to window (0)', onclick: () => { PE.fit(); PE.render(); } }, 'Fit'));
@@ -280,16 +342,14 @@
     renderSide() {
       const S = PE.S, el = S.sideEl; clear(el);
       // Colours
-      const cur = h('input', { type: 'color', value: rgba2hex(S.color), title: 'Choose any colour', oninput: e => { S.color = hex2rgba(e.target.value, S.color[3]); PE.colorChanged(false); } });
-      const alpha = h('input', { type: 'range', min: 0, max: 255, value: S.color[3], title: 'Opacity of the colour (0 = transparent)', oninput: e => { S.color[3] = +e.target.value; PE.colorChanged(false); } });
-      const hex = h('input', { type: 'text', value: rgba2hex(S.color), class: 'pe-hex', maxlength: 7, onchange: e => { if (/^#?[0-9a-f]{6}$/i.test(e.target.value)) { S.color = hex2rgba('#' + e.target.value.replace('#', ''), S.color[3]); PE.colorChanged(true); } } });
-      S.colorEls = { cur, alpha, hex };
+      const picker = PE.buildPicker();
       const pal = h('div', { class: 'pe-pal' }, S.palette.map((c, i) => h('button', { class: 'pe-sw', style: { background: c }, title: c + ' (right-click to remove)', onclick: () => { S.color = hex2rgba(c); PE.colorChanged(true); },
         oncontextmenu: e => { e.preventDefault(); S.palette.splice(i, 1); PE.savePalette(); PE.renderSide(); } })));
       const recent = h('div', { class: 'pe-pal pe-recent' }, S.recent.map(c => h('button', { class: 'pe-sw', style: { background: 'rgba(' + c.join(',').replace(/,(\d+)$/, (m, a) => ',' + (a / 255).toFixed(2)) + ')' }, title: rgba2hex(c), onclick: () => { S.color = c.slice(); PE.colorChanged(true); } })));
       el.append(h('div', { class: 'pe-panel' },
         h('div', { class: 'pe-panel-head' }, 'Colour'),
-        h('div', { class: 'pe-color-row' }, cur, hex, h('span', { class: 'muted' }, 'Opacity'), alpha),
+        picker,
+        h('div', { class: 'muted pe-small' }, 'Palette (click to use, right-click to remove)'),
         pal,
         h('div', { class: 'pe-pal-btns' },
           h('button', { class: 'small', title: 'Add the current colour to the palette', onclick: () => { const c = rgba2hex(S.color); if (!S.palette.includes(c)) { S.palette.push(c); PE.savePalette(); PE.renderSide(); } } }, '+ Add colour'),
@@ -304,12 +364,74 @@
       PE.renderLayers(); PE.buildPreview(); PE.colorChanged(false);
     },
     savePalette() { App.proj.pixelPalette = PE.S.palette.slice(); App.markDirty(); },
-    colorChanged(updateInputs) {
+    // from = 'picker' when the colour picker itself changed the colour (its hue/saturation are already right).
+    colorChanged(updateInputs, from) {
       const S = PE.S, c = S.color, sw = document.getElementById('pe-cur');
       if (sw) sw.style.background = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (c[3] / 255) + ')';
-      if (S.colorEls && updateInputs !== false) { S.colorEls.cur.value = rgba2hex(c); S.colorEls.hex.value = rgba2hex(c); S.colorEls.alpha.value = c[3]; }
-      else if (S.colorEls) S.colorEls.hex.value = rgba2hex(c);
+      if (from !== 'picker') S.hsv = rgb2hsv(c, S.hsv);
+      PE.drawPicker(from);
       if (S.tool === 'eraser' || S.tool === 'picker') PE.setTool('pencil');
+    },
+
+    /* ---------- colour picker: saturation/brightness square, hue bar, opacity bar, RGB / hex / opacity boxes ---------- */
+    buildPicker() {
+      const S = PE.S, W = 276;
+      S.hsv = S.hsv || rgb2hsv(S.color);
+      const sv = h('canvas', { class: 'pe-cp-sv', width: W, height: 150, title: 'Drag to choose how strong (left–right) and how bright (up–down) the colour is' });
+      const hue = h('canvas', { class: 'pe-cp-bar', width: W, height: 14, title: 'Drag to choose the colour (hue)' });
+      const alpha = h('canvas', { class: 'pe-cp-bar', width: W, height: 14, title: 'Drag to choose the opacity (left = see-through)' });
+      const set = () => { const rgb = hsv2rgb(S.hsv[0], S.hsv[1], S.hsv[2]); S.color = [rgb[0], rgb[1], rgb[2], S.color[3]]; PE.colorChanged(false, 'picker'); };
+      const drag = (cv, fn) => {
+        const at = e => { const r = cv.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); };
+        cv.addEventListener('pointerdown', e => { if (e.button !== 0) return; cv.setPointerCapture(e.pointerId); cv._drag = true; at(e); });
+        cv.addEventListener('pointermove', e => { if (cv._drag) at(e); });
+        const end = e => { if (!cv._drag) return; cv._drag = false; try { cv.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ } };
+        cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+      };
+      drag(sv, (x, y) => { S.hsv[1] = x; S.hsv[2] = 1 - y; set(); });
+      drag(hue, x => { S.hsv[0] = Math.min(359.9, x * 360); set(); });
+      drag(alpha, x => { S.color[3] = Math.round(x * 255); PE.colorChanged(false, 'picker'); });
+      const num = (max, title, get, put) => h('input', { type: 'number', min: 0, max, class: 'pe-cp-num', title,
+        onchange: e => { put(Math.max(0, Math.min(max, Math.round(+e.target.value || 0)))); PE.colorChanged(false); } });
+      const r = num(255, 'Red (0–255)', null, v => { S.color[0] = v; }), g = num(255, 'Green (0–255)', null, v => { S.color[1] = v; }), b = num(255, 'Blue (0–255)', null, v => { S.color[2] = v; });
+      const a = num(100, 'Opacity in % (0 = see-through)', null, v => { S.color[3] = Math.round(v * 2.55); });
+      const hex = h('input', { type: 'text', class: 'pe-hex', maxlength: 7, title: 'Colour code, for example #4a7f3b',
+        onchange: e => { const t = e.target.value.trim().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/i.test(t)) { S.color = hex2rgba(t, S.color[3]); PE.colorChanged(false); } else PE.drawPicker(); } });
+      const swatch = h('div', { class: 'pe-cp-swatch', title: 'Current colour' }, h('div', { class: 'pe-cp-swatch-fill' }));
+      const eyedrop = h('button', { class: 'small', title: 'Take a colour from the picture (I, or Alt+click with any tool)', onclick: () => PE.setTool('picker') }, '⊙ From picture');
+      S.picker = { sv, hue, alpha, r, g, b, a, hex, swatch };
+      const lab = (t, el) => h('label', { class: 'pe-cp-field' }, h('span', null, t), el);
+      return h('div', { class: 'pe-cp' }, sv, hue, alpha,
+        h('div', { class: 'pe-cp-row pe-cp-nums' }, lab('R', r), lab('G', g), lab('B', b), lab('A%', a)),
+        h('div', { class: 'pe-cp-row' }, swatch, lab('Hex', hex), h('span', { class: 'tb-spacer' }), eyedrop));
+    },
+    drawPicker(from) {
+      const S = PE.S, P = S && S.picker; if (!P || !P.sv.isConnected) return;
+      const [hh, sat, v] = S.hsv, c = S.color;
+      // saturation / brightness square
+      let g = P.sv.getContext('2d'), W = P.sv.width, H = P.sv.height;
+      g.fillStyle = 'hsl(' + hh + ',100%,50%)'; g.fillRect(0, 0, W, H);
+      let gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      const mx = sat * W, my = (1 - v) * H;
+      g.lineWidth = 2; g.strokeStyle = '#000'; g.beginPath(); g.arc(mx, my, 6, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#fff'; g.beginPath(); g.arc(mx, my, 4.5, 0, Math.PI * 2); g.stroke();
+      // hue bar
+      g = P.hue.getContext('2d'); W = P.hue.width; H = P.hue.height;
+      gr = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, 'hsl(' + i * 60 + ',100%,50%)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      const marker = (ctx, x, hgt) => { ctx.fillStyle = '#000'; ctx.fillRect(Math.round(x) - 2, 0, 5, hgt); ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(x) - 1, 0, 3, hgt); };
+      marker(g, hh / 360 * W, H);
+      // opacity bar over a checkerboard
+      g = P.alpha.getContext('2d'); W = P.alpha.width; H = P.alpha.height;
+      for (let x = 0; x < W; x += 7) for (let y = 0; y < H; y += 7) { g.fillStyle = ((x + y) / 7) % 2 ? '#bbb' : '#777'; g.fillRect(x, y, 7, 7); }
+      gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0)'); gr.addColorStop(1, 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      marker(g, c[3] / 255 * W, H);
+      // boxes (not the one being typed in)
+      const put = (el, val) => { if (document.activeElement !== el) el.value = val; };
+      put(P.r, c[0]); put(P.g, c[1]); put(P.b, c[2]); put(P.a, Math.round(c[3] / 2.55)); put(P.hex, rgba2hex(c));
+      P.swatch.firstChild.style.background = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (c[3] / 255) + ')';
     },
     useColor() {
       const S = PE.S, key = S.color.join(',');
@@ -755,7 +877,7 @@
     /* ---------- undo ---------- */
     snapshot() {
       const S = PE.S;
-      return { active: S.active, layers: S.layers.map(L => ({ name: L.name, visible: L.visible, opacity: L.opacity, canvas: cloneCanvas(L.canvas) })) };
+      return { w: S.w, h: S.h, active: S.active, layers: S.layers.map(L => ({ name: L.name, visible: L.visible, opacity: L.opacity, canvas: cloneCanvas(L.canvas) })) };
     },
     checkpointBase() { const S = PE.S; S.undo = [PE.snapshot()]; S.redo = []; },
     // Call before a change: keeps the state as it is now.
@@ -769,6 +891,7 @@
     restore(snap) {
       const S = PE.S;
       S.layers = snap.layers.map(L => ({ name: L.name, visible: L.visible, opacity: L.opacity, canvas: cloneCanvas(L.canvas) }));
+      if (snap.w && (snap.w !== S.w || snap.h !== S.h)) { S.w = snap.w; S.h = snap.h; PE.fit(); } // undoing "add tiles" shrinks the picture back
       S.active = Math.min(snap.active, S.layers.length - 1);
     },
     undo() {
@@ -826,6 +949,7 @@
       // Show the new picture everywhere in the editor.
       App.assetVersion = Date.now();
       await UI.refreshAssets(S.kind);
+      if (S.kind === 'tilesets' && window.TileMix) await TileMix.afterImageSaved(rel); // combined tilesets made from this one
       if (window.MapEditor) { MapEditor.sprites = {}; if (MapEditor.loadTileset) await MapEditor.loadTileset(); MapEditor.cacheMapId = null; MapEditor.render && MapEditor.render(); MapEditor.renderPalette && MapEditor.renderPalette(); }
       App.renderInspector && App.renderInspector();
       PE.renderStatus();

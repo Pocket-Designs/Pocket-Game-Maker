@@ -35,7 +35,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.12` then `git push origin v0.9.12`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.13` then `git push origin v0.9.13`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -102,6 +102,10 @@ The sample game's **Hilltop Trail** (east of Lakeside) shows it all: a plateau w
 - An **animated tile** has 2–8 frames side by side to the right (2 tiles apart for autotiles). The tileset's *Animation speed* sets the pace; frames play back and forth.
 - Set both in **Database → Tilesets → Autotiles & animation** (click a tile). Autotile parts and later frames are dimmed in the palette and marked **A** / **▶**.
 - The Outdoor tileset includes an animated **water** autotile and a **dirt path** autotile.
+
+### Several tilesets on one map
+
+Click **+ Tileset** above the palette to use another tileset on the same map (for example Outdoor and Town together); the palette gets a tab for each, and **×** on a tab removes it. Pocket-Game-Maker builds a combined tileset (the pictures stacked, settings copied), so the game, collisions, autotiles and export work as before. Changing one of the tilesets in the pixel editor rebuilds every combined tileset made from it, and maps keep their tiles. The tilesets must use the same tile size.
 
 ### Moving between maps
 
@@ -242,12 +246,12 @@ Click **Import** in the toolbar (or **File → Import Assets…**, Ctrl+I) to ad
 | Pencil | B | Draws in the current colour, 1–4 pixels wide (`[` and `]`). Shift+click draws a straight line from the last point. Right-click erases. |
 | Eraser | E | Makes pixels transparent. |
 | Fill | G | Fills touching pixels of the same colour on the current layer. |
-| Colour picker | I | Takes a colour from the picture (all visible layers). Alt+click does this with any tool. |
+| Eyedropper | I | Takes a colour from the picture (all visible layers). Alt+click does this with any tool. |
 | Line | L | Shift keeps it straight or at 45°. |
 | Rectangle, circle/ellipse, triangle | U, O, T | Outline or filled (X switches). Shift makes a square or circle. Drag downwards for a triangle pointing up. |
 | Select | M | Drag to select; drag inside to move; Ctrl+C / X / V, Delete, flip, rotate, Ctrl+A. Enter or Esc drops it in place. Pictures copied in other programs paste in too. |
 
-Colours: a palette (the library's 32 colours to start with; add or right-click to remove, saved with the project), a colour chooser with opacity, and recently used colours. Layers: add, duplicate, hide, rename (double-click), opacity, move up and down, merge down and delete; the template is a separate guide that is never saved in the picture. Undo and redo (Ctrl+Z / Ctrl+Y), zoom with the mouse wheel, pan with the middle button or Space+drag, and a tile or frame grid (#).
+Colours: a colour picker (saturation/brightness square, hue bar, opacity bar, R/G/B, opacity and hex boxes, and **⊙ From picture**), a palette (the library's 32 colours to start with; add or right-click to remove, saved with the project) and recently used colours. **Adding tiles to a tileset:** the **＋** button on the Tileset panel, **Database → Tilesets → + Add tiles…** or **Tools → Add Tiles to This Map's Tileset…** opens the tileset with a new row of empty tiles at the bottom; **+ Row of tiles** and **Import tiles…** (from a picture) add more. Tiles already on maps keep their place. Layers: add, duplicate, hide, rename (double-click), opacity, move up and down, merge down and delete; the template is a separate guide that is never saved in the picture. Undo and redo (Ctrl+Z / Ctrl+Y), zoom with the mouse wheel, pan with the middle button or Space+drag, and a tile or frame grid (#).
 
 The preview shows the picture at actual size, a character sheet walking in all four directions (optionally over the player, for clothes) and, for tilesets, any autotile block joined up as a small lake. **Save** writes the PNG to `assets/<kind>/` (what the game uses, added to Database → Credits as Custom) and keeps the layers in `art-src/` so they are there next time; the map and Database update straight away.
 

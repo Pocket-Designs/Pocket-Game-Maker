@@ -301,6 +301,7 @@ function buildMenu() {
       { label: 'Asset Library…', accelerator: 'F10', click: send('library') },
       { label: 'Pixel Editor: New Picture…', accelerator: 'CmdOrCtrl+Shift+N', click: send('pixel') },
       { label: 'Pixel Editor: Edit This Map\'s Tileset…', click: send('pixelTileset') },
+      { label: 'Add Tiles to This Map\'s Tileset…', click: send('addTiles') },
       { label: 'Playtest', accelerator: 'F5', click: send('playtest') }
     ] },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },

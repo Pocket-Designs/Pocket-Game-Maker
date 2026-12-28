@@ -1,6 +1,6 @@
 # Pocket-Game-Maker file tree
 
-Version 0.9.12 · 27 December 2026 · Pocket-Designs
+Version 0.9.13 · 27 December 2026 · Pocket-Designs
 
 Every file and folder in the source, with what it's for. Folders full of pictures, music and sounds are shown as one line with how many files they hold. `node_modules/` (made by `npm install`) and `dist/` (made when building installers) aren't part of the source and aren't shown.
 
@@ -60,6 +60,7 @@ pocket-game-maker/
 │   │   ├── quickevents.js           # Quick events (chests, signs, NPCs, exits, cut scenes, save points…)
 │   │   ├── scenes-editor.js         # Opening & Ending Scenes window
 │   │   ├── tile-layers.js           # Which layer each tile goes on: guesses, asking, Auto layer
+│   │   ├── tileset-mix.js           # Several tilesets on one map (combined tilesets)
 │   │   └── ui.js                    # UI toolkit: fields, modals, pickers
 │   ├── runtime/                     # The game engine (playtests and exported games)
 │   │   ├── audio.js                 # Music and sound playback
@@ -109,7 +110,9 @@ pocket-game-maker/
 │       ├── CREDITS.md
 │       └── project.json
 ├── test/                            # Tests
+│   ├── addtiles-main.js             # Electron: adding tiles to a tileset
 │   ├── autosave-main.js             # Electron: autosave
+│   ├── colourpicker-main.js         # Electron: pixel editor colour picker
 │   ├── cutscene-main.js             # Electron: cut scenes and movies
 │   ├── debugger-main.js             # Electron: playtest debugger
 │   ├── editing-main.js              # Electron: map editing
@@ -123,6 +126,7 @@ pocket-game-maker/
 │   ├── pixel-editor-main.js         # Electron: pixel editor
 │   ├── smoke-main.js                # Electron: opens the editor and plays the sample
 │   ├── tilelayers-main.js           # Electron: tile layers and Auto layer
+│   ├── tilesetmix-main.js           # Electron: several tilesets on one map
 │   ├── title-main.js                # Electron: Title & Credits window
 │   └── view25-main.js               # Electron: 2.5D
 ├── tools/                           # Generators and checks

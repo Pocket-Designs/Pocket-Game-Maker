@@ -62,7 +62,8 @@
 
     <aside id="left">
       <div class="panel" id="palette-panel">
-        <div class="panel-head"><span>Tileset</span><span><span id="tileset-name" class="muted"></span> <button class="icon-btn" data-act="pixelTileset" title="Edit this tileset's picture in the pixel editor">✎</button></span></div>
+        <div class="panel-head"><span>Tileset</span><span><span id="tileset-name" class="muted"></span> <button class="icon-btn" data-act="addTiles" title="Add new tiles to this tileset (draw them, or import them from a picture)">＋</button> <button class="icon-btn" data-act="pixelTileset" title="Edit this tileset's picture in the pixel editor">✎</button></span></div>
+        <div id="palette-tabs" class="pal-tabs"></div>
         <div id="palette-wrap"><canvas id="palette"></canvas></div>
         <div class="panel-foot muted" id="palette-hint">Click a tile, or drag to pick a multi-tile stamp.</div>
       </div>
@@ -108,6 +109,7 @@
   <script src="ui.js"></script>
   <script src="editor.js"></script>
   <script src="tile-layers.js"></script>
+  <script src="tileset-mix.js"></script>
   <script src="mapeditor.js"></script>
   <script src="events.js"></script>
   <script src="database.js"></script>

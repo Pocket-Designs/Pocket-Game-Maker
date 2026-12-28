@@ -1,10 +1,10 @@
 # Pocket-Game-Maker Developer Guide
 
-Version 0.9.12 · 27 December 2026 · Pocket-Designs
+Version 0.9.13 · 27 December 2026 · Pocket-Designs
 
 ## About this guide
 
-This guide is for anyone changing Pocket-Game-Maker's own code. It describes version 0.9.12. If you make games with Pocket-Game-Maker, read the [User Guide](USER-GUIDE.md) instead.
+This guide is for anyone changing Pocket-Game-Maker's own code. It describes version 0.9.13. If you make games with Pocket-Game-Maker, read the [User Guide](USER-GUIDE.md) instead.
 
 It covers setting up, how the code is laid out, the tests, the asset generators, building installers, **every place the version number is written**, a release checklist, and recipes for adding features.
 
@@ -100,7 +100,7 @@ Pocket-Game-Maker has one Electron main process and two kinds of window, the edi
 - **Editor (`src/editor`):** one page, `index.html`. `editor.js` holds `App` and the project in memory (`App.proj`); other modules add global objects such as `DB`, `QuickEvent` and `ScenesEditor`. `ui.js` provides `UI.field`, `UI.modal`, the pickers and `h()` for building elements.
 - **Playtest (`src/runtime`):** `play.html` loads the engine. `game.js` holds `G` (the game state, maps, events and commands); other files add `Menus`, `BattleScene`, `Scenes`, `WorldMap`, `Home` and the UI helpers `RUI`. `debugger.js` (F9, F10) is only loaded for playtests.
 - **2.5D:** `src/shared/heights.js` holds the height data, the walking rules (`step`, `canReach`), the ready-made shapes and the view settings. `src/runtime/view25.js` draws maps with heights or the tilted camera: each map row is pre-drawn into a strip, strips are drawn back to front with each row's characters after it, and the tilted camera draws the frame into a larger canvas then squeezes it onto the screen line by line. Maps without heights and with the top-down camera use the original drawing in `game.js`.
-- **Tile layers:** each tileset tile has `flags[i].layer` = `'ground'`, `'detail'` (objects on the ground) or `'above'`. `MF.Layers.layerForRole(map, role)` turns that into a layer index on a map (ground → 0, detail → the first blocking layer, above → the first layer drawn over the player), and `MF.Layers.guessTileLayer(flag, opaque)` gives the best guess for new tilesets. `src/editor/tile-layers.js` (`TileLayers`) works out which tiles are solid from the image, asks for a layer when an unset tile is picked (`ask`), shows the whole-tileset window (`setup`, also used after importing a tileset) and fills in missing layers on library tilesets when a project opens (`fillFromLibrary`). `src/editor/autosave.js` (`AutoSave`) saves the project a set time after the last change: `App.markDirty()` records `App.lastChange` and bumps `App.changeSeq`, and a save only clears the unsaved mark if no change came in while it was writing. It skips saving while `App._suppressDirty` is set (a dialog part-way through a change). Its settings live in the browser storage key `pgm.autosave`, not the project. `src/editor/help.js` (`Help`) is the Help window: `App.TIPS` (also used by the inspector's Tips) and the User Guide, which main.js reads from `docs/USER-GUIDE.md` (`help:guide`) and a small Markdown renderer shows; `docs/**` is packaged with the app for this, and `tools/check-project.js` checks the guide is there. The Title & Credits window is `DB.openTitle()` (action `'title'`). Its title, Credits and Licence screen sections come from `DB.titleSections(S, redraw)`, which Database → Menus & screens also uses, so a new title-screen setting only needs adding there; `DB.entryList` and `DB.textChooser` are the shared helpers. `MapEditor.updateHistoryButtons()` greys out the top-bar ↶ Undo / ↷ Redo buttons; call it after changing `undoStack` or `redoStack` directly. `MapEditor.autoLayer()` runs after every palette pick and right-click pick; `MapEditor.brushLayerAt()` sends each tile of a mixed brush to its own layer. Library `*.tiles.json` files keep the layer in each tile's `layer` field, and `MF.Tiles.flagFromMapping` / `flagToMapping` carry it across.
+- **Tile layers:** each tileset tile has `flags[i].layer` = `'ground'`, `'detail'` (objects on the ground) or `'above'`. `MF.Layers.layerForRole(map, role)` turns that into a layer index on a map (ground → 0, detail → the first blocking layer, above → the first layer drawn over the player), and `MF.Layers.guessTileLayer(flag, opaque)` gives the best guess for new tilesets. `src/editor/tile-layers.js` (`TileLayers`) works out which tiles are solid from the image, asks for a layer when an unset tile is picked (`ask`), shows the whole-tileset window (`setup`, also used after importing a tileset) and fills in missing layers on library tilesets when a project opens (`fillFromLibrary`). Several tilesets on one map: `src/editor/tileset-mix.js` (`TileMix`). A map still has one `tilesetId`; adding a tileset makes a combined tileset whose picture (`assets/tilesets/combined_….png`) stacks the sources' pictures top to bottom at the left edge, with `parts: [{ id, name, row, rows, cols }]` and `cols`. `TileMix.remapper(oldLayout, newLayout)` renumbers tiles whenever the layout changes (a tileset added or removed, a wider tileset changing the column count, or a source tileset growing, which `afterImageSaved` picks up after a pixel editor save). On rebuild, tiles that already existed keep the combined tileset's own settings. Map undo snapshots include `tilesetId`. The runtime and exporter need nothing special: a combined tileset is an ordinary tileset. The pixel editor's colour picker is `PixelEditor.buildPicker()` / `drawPicker()`; it keeps the colour as HSV in `S.hsv` (so greys keep their hue) and `colorChanged(update, 'picker')` skips the RGB → HSV step when the picker made the change. Adding tiles (`PixelEditor.addTiles(ts)`, `addTileRows(rows, img)`, `importTiles()`) only ever adds rows at the bottom, so tile numbers (row × columns + column) never change; undo snapshots carry the picture size. `src/editor/autosave.js` (`AutoSave`) saves the project a set time after the last change: `App.markDirty()` records `App.lastChange` and bumps `App.changeSeq`, and a save only clears the unsaved mark if no change came in while it was writing. It skips saving while `App._suppressDirty` is set (a dialog part-way through a change). Its settings live in the browser storage key `pgm.autosave`, not the project. `src/editor/help.js` (`Help`) is the Help window: `App.TIPS` (also used by the inspector's Tips) and the User Guide, which main.js reads from `docs/USER-GUIDE.md` (`help:guide`) and a small Markdown renderer shows; `docs/**` is packaged with the app for this, and `tools/check-project.js` checks the guide is there. The Title & Credits window is `DB.openTitle()` (action `'title'`). Its title, Credits and Licence screen sections come from `DB.titleSections(S, redraw)`, which Database → Menus & screens also uses, so a new title-screen setting only needs adding there; `DB.entryList` and `DB.textChooser` are the shared helpers. `MapEditor.updateHistoryButtons()` greys out the top-bar ↶ Undo / ↷ Redo buttons; call it after changing `undoStack` or `redoStack` directly. `MapEditor.autoLayer()` runs after every palette pick and right-click pick; `MapEditor.brushLayerAt()` sends each tile of a mixed brush to its own layer. Library `*.tiles.json` files keep the layer in each tile's `layer` field, and `MF.Tiles.flagFromMapping` / `flagToMapping` carry it across.
 - **Shared (`src/shared`):** code both sides need, loaded as `MF.*` in the browser and with `require` in Node tests. `gameconfig.js` (`withDefaults`) is where every Database setting gets its default.
 - **Exported games:** `lib/exporter.js` copies the runtime and shared files listed in `RUNTIME_FILES` into a small Electron app, a web folder or an Android project. In the web version, `web-api.js` provides its own `window.api` that saves to browser storage.
 
@@ -119,6 +119,9 @@ Run `npm test` after every change; run the Electron tests before a release. `npm
 | Cut scenes | `npm run test:cutscene` | The Cut scene quick event and movies |
 | Features (0.9.6) | `npm run test:features` | Scenes window, World map tab, pockets, Options, saving, autosave, world map travel, the bed save point, the ending, Continue |
 | Undo / Redo buttons | `npm run test:history` | The top-bar buttons turn on and off with the history, undo and redo a painted tile, and show the step count |
+| Several tilesets on a map | `npm run test:tilesetmix` | + Tileset and the palette tabs, the combined picture and copied settings, painting from the second tileset, rebuilding after a source grows, removing a tileset (with undo), a wider tileset changing the column count |
+| Colour picker | `npm run test:colourpicker` | The square, hue and opacity bars with real mouse clicks, the R/G/B, A% and hex boxes, palette and eyedropper updating the picker, painting with the picked colour |
+| Adding tiles | `npm run test:addtiles` | The Tileset panel ＋ button and Database button open the tileset with a new row, undo/redo of rows, importing tiles from a picture, saving a taller PNG, map tiles keeping their place, new tiles asking for a layer |
 | Autosave | `npm run test:autosave` | Saves a few seconds after a change, waits while a dialog is open, the settings window and File menu item, turning it off, saving before a playtest, the Game saving options link |
 | Help window | `npm run test:help` | The ? Help button, F1 menu item, the Tips tab, the User Guide with pictures, contents and search |
 | Title & Credits | `npm run test:title` | The top-bar button and Scenes menu item open the window, its settings change the project, its buttons open the ending scenes and Database → Credits, Menus & screens keeps the same settings |
@@ -174,7 +177,7 @@ Windows installers can be built on Linux with `build/build-win.sh` (it needs win
 
 - **Push to main or a pull request:** tests, then a build on all three systems. Nothing is kept.
 - **Actions → Build → Run workflow:** the installers go to a draft release called *Test build N* on the Releases page. Only the newest 3 are kept.
-- **Push a version tag** (`git tag v0.9.12 && git push origin v0.9.12`): the installers go to a draft release named after the tag. Check it, then click **Publish**.
+- **Push a version tag** (`git tag v0.9.13 && git push origin v0.9.13`): the installers go to a draft release named after the tag. Check it, then click **Publish**.
 
 Installers are never stored as Actions artifacts, so they don't use the account's Actions storage. Each run also deletes old artifacts. To sign builds, add the secrets listed at the top of the workflow: `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`, `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
 
@@ -184,19 +187,19 @@ The app's version is in **six places**. Places 1–4 must change for every relea
 
 | # | File | Where | Example | How to change it |
 | --- | --- | --- | --- | --- |
-| 1 | `package.json` | Line 4, `"version"` | `"version": "0.9.12"` | By hand, or `npm version 0.9.13 --no-git-tag-version` (also does #2) |
-| 2 | `package-lock.json` | The first two `"version"` lines (top level and `packages[""]`) | `"version": "0.9.12"` | `npm install` after #1, or by hand. Leave the other `"version"` lines alone: they belong to dependencies |
-| 3 | `src/editor/editor.js` | Line 44, the **Help → About** message | `Version 0.9.12 · © 2026 Pocket-Designs` | By hand (also update the year when it changes) |
-| 4 | User Guide | The line under the title, in the User Guide doc and in `docs/USER-GUIDE.md` | `Version 0.9.12 · date · author` | By hand, and update the date |
-| 5 | `README.md` | The example tag under "Building on GitHub" | `git tag v0.9.12` | Optional: it is only an example |
-| 6 | `.github/workflows/build.yml` | Line 8, a comment with the example tag | `git tag v0.9.12` | Optional: it is only an example |
+| 1 | `package.json` | Line 4, `"version"` | `"version": "0.9.13"` | By hand, or `npm version 0.9.14 --no-git-tag-version` (also does #2) |
+| 2 | `package-lock.json` | The first two `"version"` lines (top level and `packages[""]`) | `"version": "0.9.13"` | `npm install` after #1, or by hand. Leave the other `"version"` lines alone: they belong to dependencies |
+| 3 | `src/editor/editor.js` | Line 44, the **Help → About** message | `Version 0.9.13 · © 2026 Pocket-Designs` | By hand (also update the year when it changes) |
+| 4 | User Guide | The line under the title, in the User Guide doc and in `docs/USER-GUIDE.md` | `Version 0.9.13 · date · author` | By hand, and update the date |
+| 5 | `README.md` | The example tag under "Building on GitHub" | `git tag v0.9.13` | Optional: it is only an example |
+| 6 | `.github/workflows/build.yml` | Line 8, a comment with the example tag | `git tag v0.9.13` | Optional: it is only an example |
 
 This guide's own version line (at the top) and the User Guide's (`docs/USER-GUIDE.md`) are worth updating too.
 
 **What reads the version for you:**
 
-- **Installer file names**, through `${version}` in package.json's `build` section (for example `Pocket-Game-Maker-Setup-0.9.12.exe`).
-- **The GitHub release:** a tag release is named after the tag (`v0.9.12`), and a test build's title shows `v` + package.json's version.
+- **Installer file names**, through `${version}` in package.json's `build` section (for example `Pocket-Game-Maker-Setup-0.9.13.exe`).
+- **The GitHub release:** a tag release is named after the tag (`v0.9.13`), and a test build's title shows `v` + package.json's version.
 - **The app at run time:** Electron's `app.getVersion()` returns package.json's version (nothing uses it yet; the About box has its own copy, place 3).
 
 **Version numbers that are not the app's version** (don't change these for a release):
@@ -221,7 +224,7 @@ A release is a version bump, a full test run, a tag push and a check of the draf
 - [ ] Every Electron test passes and its screenshots look right (smoke, editing, home, debugger, pixel editor, cut scenes, features, 2.5D, export)
 - [ ] If a generator changed, re-run it and commit what it made
 - [ ] Commit, push to main and check the GitHub build is green on all three systems
-- [ ] Tag and push: `git tag v0.9.12 && git push origin v0.9.12`
+- [ ] Tag and push: `git tag v0.9.13 && git push origin v0.9.13`
 - [ ] Open the draft release, try the installers, then click **Publish**
 
 To try installers before tagging, use **Actions → Build → Run workflow** and download them from the *Test build N* draft.

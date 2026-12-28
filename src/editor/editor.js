@@ -41,7 +41,7 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.12 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.13 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
       if (a === 'autosave') return AutoSave.settings();
       if (a === 'help') return Help.open();
       if (!App.proj) return UI.toast('Open or create a project first');
@@ -52,6 +52,7 @@
       if (a === 'import') return Importer.open();
       if (a === 'pixel') return PixelEditor.newPicture();
       if (a === 'pixelTileset') return PixelEditor.editTileset();
+      if (a === 'addTiles') return PixelEditor.addTiles();
       if (a === 'library') return AssetLib.open();
       if (a === 'title') return DB.openTitle();
       if (a === 'scenes' || a.startsWith('scenes:')) return ScenesEditor.open(a.split(':')[1]);

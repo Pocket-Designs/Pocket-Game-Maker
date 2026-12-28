@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.12 · 27 December 2026 · Pocket-Designs
+Version 0.9.13 · 27 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.12.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.13.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -170,6 +170,22 @@ In the tileset palette, autotiles are marked **A** and animated tiles **▶**. T
 ![Lakeside in the sample project: one water autotile makes the whole lake, edges and inside corners included. The yellow band at the bottom shows that the bottom edge leads to Route 1.](images/user-guide/03-lakeside-in-the-sample-project-one-water.png)
 
 To set up your own autotiles and animations, see **Database → Tilesets** (section 5).
+
+### Using several tilesets on one map
+
+A map can use tiles from more than one tileset, for example **Outdoor** and **Town** together.
+
+1. Open the map, then click **+ Tileset** in the row of tabs above the tile palette.
+2. Choose the tileset to add and click **Add to this map**.
+3. The palette now has a tab for each tileset. Click a tab to jump to its tiles, then paint as usual. Auto layer, autotiles, animated tiles and wild encounters all work with every tileset's tiles.
+
+To stop using a tileset on a map, click the **×** on its tab. If the map uses some of its tiles, you are asked first and those squares are cleared. **Undo** puts the tileset back.
+
+Behind the scenes Pocket-Game-Maker makes a **combined tileset**, named after the tilesets it is made from (for example *Outdoor + Town*). Its picture is the tilesets stacked one above the other, and its tile settings are copied from them. You'll see it in **Database → Tilesets** and in the map's **Tileset** setting, and other maps can use it too. The tilesets must use the same tile size.
+
+When you change one of the tilesets in the pixel editor, for example to add tiles, every combined tileset made from it is rebuilt and your maps keep their tiles. Tile settings you change on the combined tileset itself are kept. On a combined tileset, the **＋** and **✎** buttons on the Tileset panel work on the tileset whose tab is selected.
+
+![A map using Outdoor and Interior together, with a tab for each above the palette](images/user-guide/33-a-map-using-two-tilesets-with-tabs.png)
 
 ### Managing maps
 
@@ -800,7 +816,7 @@ To change a picture that is already in the project:
 | Pencil | `B` | Draws in the current colour, 1 to 4 pixels wide (`[` and `]` change the size). Shift+click draws a straight line from the last point; right-click erases. |
 | Eraser | `E` | Makes pixels transparent. |
 | Fill | `G` | Fills the touching pixels of the same colour on the current layer. |
-| Colour picker | `I` | Takes a colour from the picture. Alt+click does the same with any tool. |
+| Eyedropper | `I` | Takes a colour from the picture. Alt+click does the same with any tool. |
 | Line | `L` | Hold Shift to keep it straight or at 45°. |
 | Rectangle | `U` | Hold Shift for a square. |
 | Circle / ellipse | `O` | Hold Shift for a circle. |
@@ -809,7 +825,25 @@ To change a picture that is already in the project:
 
 Shapes are drawn as an outline or filled: tick **Filled** above the picture or press `X`. While something is selected, drawing stays inside the selection.
 
-**Colours.** The palette starts with the asset library's 32 colours. Click **+ Add colour** to keep the current one, or right-click a colour to remove it; the palette is saved with your project. Use the colour box for any other colour, and the **Opacity** slider for see-through colours. Colours you have used recently are listed underneath.
+**Colours.** The **colour picker** at the top of the Colour panel chooses any colour:
+
+- Drag in the large square to choose how strong (left to right) and how bright (top to bottom) the colour is.
+- Drag along the rainbow bar to change the colour itself (the hue).
+- Drag along the chequered bar to change the opacity. Further left is more see-through.
+- Or type the colour in: **R**, **G** and **B** (0–255), **A%** for opacity (0–100), or a **Hex** code such as `#4a7f3b`.
+- **⊙ From picture** switches to the eyedropper, so you can click the picture to take a colour from it.
+
+The palette underneath starts with the asset library's 32 colours. Click a colour to use it, click **+ Add colour** to keep the current one, or right-click a colour to remove it; the palette is saved with your project. Colours you have used recently are listed underneath.
+
+![The colour picker in the pixel editor](images/user-guide/32-the-colour-picker-in-the-pixel-editor.png)
+
+**Adding tiles to a tileset.** New tiles always go in new rows at the bottom of the tileset, so every tile already on your maps stays where it is. There are three ways in:
+
+- the **＋** button at the top of the Tileset panel (next to **✎**) adds tiles to the current map's tileset;
+- **Database → Tilesets → + Add tiles…** adds tiles to the tileset you are looking at;
+- **Tools → Add Tiles to This Map's Tileset…** in the menu bar.
+
+Each opens the tileset in the pixel editor with a new row of empty tiles at the bottom. Draw your tiles there, then click **Save**. While editing a tileset, **+ Row of tiles** adds another empty row and **Import tiles…** adds the tiles from a picture file: each square of the picture becomes a new tile, filling as many new rows as it needs. Undo takes new rows away again. New tiles show a red **?** in the palette until you choose which layer they go on (see Auto layer in section 3).
 
 **Layers.** **+ New** adds a layer above the current one. You can also duplicate, hide (the ◉ button), rename (double-click the name), change the opacity, move a layer up or down, merge it into the one below, or delete it. **Show template** turns the guide on or off; it is never saved in your picture.
 

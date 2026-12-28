@@ -246,6 +246,7 @@
     cellFlags(m, tsd, x, y) { return MF.Layers.cellFlags(m, tsd, x, y); },
 
     renderPalette() {
+      if (window.TileMix) TileMix.renderTabs();
       const p = this.pal, g = this.pctx;
       if (!this.tsImg) { p.width = 200; p.height = 60; g.fillStyle = '#888'; g.font = '12px sans-serif'; g.fillText('No tileset image', 10, 30); return; }
       const z = Math.max(1, Math.floor(260 / (this.cols * this.ts))) || 1;
@@ -498,28 +499,36 @@
 
     /* ---------- history ---------- */
     snapshot() { const m = App.map(); return m ? this.snapOf(m) : null; },
-    snapOf(m) { return { mapId: m.id, w: m.width, h: m.height, layers: m.layers.map(l => l.slice()), info: JSON.stringify(m.layerInfo), events: JSON.stringify(m.events), hts: JSON.stringify({ heights: m.heights, stairs: m.stairs }) }; },
+    snapOf(m) { return { mapId: m.id, ts: m.tilesetId, w: m.width, h: m.height, layers: m.layers.map(l => l.slice()), info: JSON.stringify(m.layerInfo), events: JSON.stringify(m.events), hts: JSON.stringify({ heights: m.heights, stairs: m.stairs }) }; },
     restore(s) {
       const m = App.proj.maps[s.mapId]; if (!m) return;
       m.layers = s.layers; m.width = s.w; m.height = s.h; m.events = JSON.parse(s.events); if (s.info) m.layerInfo = JSON.parse(s.info);
+      const tsChanged = s.ts && s.ts !== m.tilesetId; if (s.ts) m.tilesetId = s.ts; // undoing "+ Tileset" puts the old tileset back
+      if (tsChanged && App.mapId === s.mapId) this.loadTileset().then(() => { this.cacheMapId = null; this.renderPalette(); this.render(); });
       if (s.hts) { const o = JSON.parse(s.hts); if (o.heights) m.heights = o.heights; else delete m.heights; if (o.stairs) m.stairs = o.stairs; else delete m.stairs; }
       if (App.layer >= m.layers.length) App.layer = m.layers.length - 1;
       if (App.mapId !== s.mapId) App.selectMap(s.mapId);
       this.cacheMapId = null; App.markDirty(); this.render(); App.renderInspector(); App.renderMapList(); if (window.LayersPanel) LayersPanel.render();
     },
-    pushUndo() { const s = this.snapshot(); if (!s) return; this.undoStack.push(s); if (this.undoStack.length > 100) this.undoStack.shift(); this.redoStack = []; },
+    pushUndo() { const s = this.snapshot(); if (!s) return; this.undoStack.push(s); if (this.undoStack.length > 100) this.undoStack.shift(); this.redoStack = []; this.updateHistoryButtons(); },
+    // The ↶ Undo / ↷ Redo buttons in the top bar: greyed out when there is nothing to undo or redo.
+    updateHistoryButtons() {
+      const set = (id, n, what, key) => { const b = document.getElementById(id); if (!b) return; b.disabled = !n; b.title = n ? what + ' the last map change (' + key + ') · ' + n + ' step' + (n > 1 ? 's' : '') : 'Nothing to ' + what.toLowerCase() + ' (' + key + ')'; };
+      set('btn-undo', this.undoStack.length, 'Undo', 'Ctrl+Z');
+      set('btn-redo', this.redoStack.length, 'Redo', 'Ctrl+Y');
+    },
     undo() {
       const s = this.undoStack.pop(); if (!s) return UI.toast('Nothing to undo');
       const cur = App.proj.maps[s.mapId];
       if (cur) this.redoStack.push(this.snapOf(cur));
-      this.restore(s);
+      this.restore(s); this.updateHistoryButtons();
     },
     redo() {
       const s = this.redoStack.pop(); if (!s) return UI.toast('Nothing to redo');
       const cur = App.proj.maps[s.mapId];
       if (cur) this.undoStack.push(this.snapOf(cur));
-      this.restore(s);
+      this.restore(s); this.updateHistoryButtons();
     },
-    resetHistory() { this.undoStack = []; this.redoStack = []; this.sprites = {}; }
+    resetHistory() { this.undoStack = []; this.redoStack = []; this.sprites = {}; this.updateHistoryButtons(); }
   };
 })();
