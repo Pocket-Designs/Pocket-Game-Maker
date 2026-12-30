@@ -10,16 +10,17 @@
   ];
   // Start menu entries. Continue loads the latest save straight away (or asks which, if set so); Load game always asks.
   const TITLE_ITEMS = [['new', 'New Game'], ['continue', 'Continue'], ['load', 'Load Game'], ['options', 'Options'], ['scenes', 'Replay Opening'], ['credits', 'Credits'], ['licence', 'Licence'], ['quit', 'Quit']];
-  const MAIN_ITEMS = [['dex', '{dex}'], ['party', 'Monsters'], ['bag', 'Bag'], ['worldmap', 'Map'], ['storage', 'Storage'], ['decorate', 'Decorate'], ['wardrobe', 'Wardrobe'], ['save', 'Save'], ['options', 'Options'], ['close', 'Close']];
+  const MAIN_ITEMS = [['dex', '{dex}'], ['party', 'Monsters'], ['bag', 'Bag'], ['worldmap', 'Map'], ['storage', 'Storage'], ['decorate', 'Decorate'], ['wardrobe', 'Wardrobe'], ['equip', 'Equipment'], ['save', 'Save'], ['options', 'Options'], ['close', 'Close']];
   const BAG_SHORTCUTS = [['storage', 'Storage'], ['dex', '{dex}'], ['party', 'Monsters'], ['worldmap', 'Map'], ['save', 'Save']];
   const TOOL_ACTIONS = [['storage', 'Opens monster storage'], ['dex', 'Opens the {dex}'], ['party', 'Opens the party screen'], ['save', 'Opens the save screen'], ['worldmap', 'Opens the world map']];
   // Item kinds (Database → Items) and the bag pockets they go in by default.
-  const ITEM_KINDS = [['ball', 'Capture ball'], ['heal', 'Healing / status cure'], ['revive', 'Revive'], ['pp', '{pp} restore'], ['evolution', 'Evolution item'], ['tool', 'Tool (opens a screen, e.g. a storage box or a map)'], ['decoration', 'Decoration (furniture for a home)'], ['clothing', 'Clothing (for the Wardrobe)'], ['key', 'Key item (no effect)']];
+  const ITEM_KINDS = [['ball', 'Capture ball'], ['heal', 'Healing / status cure'], ['revive', 'Revive'], ['pp', '{pp} restore'], ['evolution', 'Evolution item'], ['tool', 'Tool (opens a screen, e.g. a storage box or a map)'], ['decoration', 'Decoration (furniture for a home)'], ['clothing', 'Clothing (for the Wardrobe)'], ['gear', 'Gear for the player (raises their stats when equipped)'], ['seed', 'Seeds (planted when Farming is on)'], ['farmtool', 'Tool for farming or mining (hoe, watering can, scythe, pickaxe)'], ['material', 'Material or produce (to sell or use)'], ['key', 'Key item (no effect)']];
   const DEFAULT_POCKETS = [
     { id: 'items', name: 'Items', icon: '✚', kinds: ['heal', 'revive', 'pp'], rest: true },
     { id: 'balls', name: 'Capture Orbs', icon: '●', kinds: ['ball'] },
     { id: 'evolution', name: 'Evolution', icon: '✦', kinds: ['evolution'] },
     { id: 'home', name: 'Home & Style', icon: '⌂', kinds: ['decoration', 'clothing'] },
+    { id: 'farm', name: 'Farming', icon: '❀', kinds: ['seed', 'farmtool', 'material'] },
     { id: 'key', name: 'Key Items', icon: '⚿', kinds: ['key', 'tool'] }
   ];
   // Which pocket an item goes in: the item's own choice, else the first pocket that takes its kind, else the
@@ -73,7 +74,28 @@
     // Opening and ending scenes: movies, picture slides, scrolling text and credits, played before the title screen,
     // when a new game starts, and at the end (the Play ending command).
     const scenes = Object.assign({ opening: [], newGame: [], ending: [], endingThen: 'title' }, s.scenes || {});
-    return { terms, titleScreen: t, menus, follower, touchControls, decorating, wardrobe, pockets, saving, worldMap, scenes };
+    // Character creator (src/shared/creator.js): skin, hair and clothes chosen by the player.
+    const CRT = (typeof window !== 'undefined' && window.MF && window.MF.Creator) || (typeof require === 'function' ? require('./creator') : null);
+    const creator = CRT ? CRT.withDefaults(s.creator) : Object.assign({ enabled: false }, s.creator || {});
+    // Farming (src/shared/farming.js): tools, seeds, plants, days and seasons.
+    const FRM = (typeof window !== 'undefined' && window.MF && window.MF.Farming) || (typeof require === 'function' ? require('./farming') : null);
+    const farming = FRM ? FRM.withDefaults(s.farming) : Object.assign({ enabled: false, plants: [] }, s.farming || {});
+    // Crafting (src/shared/crafting.js): stations and recipes.
+    const CRF = (typeof window !== 'undefined' && window.MF && window.MF.Crafting) || (typeof require === 'function' ? require('./crafting') : null);
+    const crafting = CRF ? CRF.withDefaults(s.crafting) : Object.assign({ enabled: false, stations: [], recipes: [] }, s.crafting || {});
+    // Mining (src/shared/mining.js): rocks, pickaxes and resources.
+    const MIN = (typeof window !== 'undefined' && window.MF && window.MF.Mining) || (typeof require === 'function' ? require('./mining') : null);
+    const mining = MIN ? MIN.withDefaults(s.mining) : Object.assign({ enabled: false, rocks: [] }, s.mining || {});
+    // Foraging (src/shared/foraging.js): spots to pick berries, mushrooms and herbs.
+    const FOR = (typeof window !== 'undefined' && window.MF && window.MF.Foraging) || (typeof require === 'function' ? require('./foraging') : null);
+    const foraging = FOR ? FOR.withDefaults(s.foraging) : Object.assign({ enabled: false, spots: [] }, s.foraging || {});
+    // Cooking (src/shared/cooking.js): its own stations and recipes, made like crafting recipes.
+    const COK = (typeof window !== 'undefined' && window.MF && window.MF.Cooking) || (typeof require === 'function' ? require('./cooking') : null);
+    const cooking = COK ? COK.withDefaults(s.cooking) : Object.assign({ enabled: false, stations: [], recipes: [] }, s.cooking || {});
+    // The player fights wild monsters themselves (src/shared/fighter.js).
+    const FGT = (typeof window !== 'undefined' && window.MF && window.MF.Fighter) || (typeof require === 'function' ? require('./fighter') : null);
+    const playerFight = FGT ? FGT.withDefaults(s.playerFight) : Object.assign({ enabled: false }, s.playerFight || {});
+    return { terms, titleScreen: t, menus, follower, touchControls, decorating, wardrobe, creator, farming, crafting, mining, foraging, cooking, playerFight, pockets, saving, worldMap, scenes };
   }
   // Replace {dex}, {pp} etc. in a label with the game's own words.
   const word = (terms, text) => String(text || '').replace(/\{(\w+)\}/g, (m, k) => (terms && terms[k]) || m);

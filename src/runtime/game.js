@@ -23,6 +23,11 @@
       G.projectPath = pd.projectPath;
       G.db = new MF.Database({ system: d.system, types: d.types, moves: d.moves, monsters: d.monsters, items: d.items, tilesets: d.tilesets, maps: d.maps });
       G.screen = Object.assign({ width: 320, height: 240, scale: 2 }, d.system.screen || {});
+      // Pixel size (8, 16, 32, 48 or 64 pixels per map square). The screen shows the same number of squares at any size,
+      // so the map is drawn onto a canvas with px times as many pixels and shown at the screen's size: 32-pixel art
+      // gets more detail, 8-pixel art looks chunkier. Menus, text and battles are page elements and don't change.
+      G.px = [8, 16, 32, 48, 64].includes(+d.system.pixelSize) ? +d.system.pixelSize / 16 : 1;
+      G.view = { width: Math.round(G.screen.width * G.px), height: Math.round(G.screen.height * G.px) };
       G.audioCfg = MF.Audio.withDefaults(d.system.audio);
       G.cfg = MF.Config.withDefaults(d.system);
       G.terms = G.cfg.terms;
@@ -38,7 +43,7 @@
       const stage = document.getElementById('stage');
       stage.style.width = G.screen.width + 'px'; stage.style.height = G.screen.height + 'px';
       const cv = document.getElementById('screen');
-      cv.width = G.screen.width; cv.height = G.screen.height;
+      cv.width = G.view.width; cv.height = G.view.height;
       G.ctx = cv.getContext('2d'); G.ctx.imageSmoothingEnabled = false;
       const fit = () => {
         const w = innerWidth - (window.Debug && Debug.on ? Debug.panelWidth() : 0); // room left beside the debugger panel
@@ -97,7 +102,7 @@
     },
 
     /* ---------- assets ---------- */
-    asset(rel) { return rel ? window.api.assetUrl(G.projectPath, rel) : ''; },
+    asset(rel) { return !rel ? '' : /^data:/.test(rel) ? rel : window.api.assetUrl(G.projectPath, rel); },
     img(rel) {
       if (!rel) return null;
       let e = G.images[rel];
@@ -118,6 +123,7 @@
         decor: {}, wear: Object.assign({}, (G.cfg.wardrobe || {}).start || {}), visited: {}
       };
       Object.values(G.state.wear).forEach(id => { if (id && !G.state.bag[id]) G.state.bag[id] = 1; }); // starting clothes are owned
+      if (Home.creatorOn(G)) G.state.look = MF.Creator.firstLook(G.cfg.creator); // character creator: the first choice of each
       (sys.startingParty || []).forEach(p => { if (G.db.species(p.speciesId)) G.addMonster(MF.createMonster(G.db, p.speciesId, p.level, { ot: G.state.playerName })); });
     },
     addMonster(mon) {
@@ -128,6 +134,8 @@
     seen(id) { G.state.dex.seen[id] = true; },
     caught(id) { G.state.dex.seen[id] = true; G.state.dex.caught[id] = true; },
     healthy() { return G.state.party.some(m => m.hp > 0); },
+    // Can the player have a wild battle? A monster that can fight, or the player themselves (The player fights).
+    canFightWild() { return G.healthy() || (window.PlayerFight && PlayerFight.alive(G)); },
     makeSave(auto) {
       const t = Math.floor(G.state.playTime);
       const p = G.player;
@@ -150,6 +158,7 @@
     async startNewGame() {
       G.newGame();
       await Scenes.play(G, G.cfg.scenes.newGame);
+      if (Home.creatorOn(G) && G.cfg.creator.atStart) await CreatorScreen.open(G); // the player makes their character
       const s = G.db.system.start || {};
       await G.enterMap(s.mapId, s.x || 0, s.y || 0, s.dir || 'down');
       G.afterArrive();
@@ -238,6 +247,7 @@
       const st = G.state;
       st.switches = st.switches || []; st.selfSwitches = st.selfSwitches || {}; st.dex = st.dex || { seen: {}, caught: {} };
       st.bag = st.bag || {}; st.storage = st.storage || []; st.decor = st.decor || {}; st.wear = st.wear || {}; st.visited = st.visited || {};
+      if (Home.creatorOn(G) && !st.look) st.look = MF.Creator.firstLook(G.cfg.creator); // saves from before the creator was turned on
     },
 
     /* ---------- maps ---------- */
@@ -299,6 +309,8 @@
     },
     pageFor(ev) {
       if (G.erased.has(ev.data.id)) return -1;
+      if (window.Mine && Mine.hidden(G, ev)) return -1; // a broken rock, until it comes back
+      if (window.Forage && Forage.hidden(G, ev)) return -1; // a picked foraging spot with no picked picture
       const key = G.map.id + ':' + ev.data.id;
       for (let i = ev.data.pages.length - 1; i >= 0; i--) {
         const c = ev.data.pages[i].condition || {};
@@ -365,6 +377,8 @@
     update(dt) {
       if (!G.state) return;
       G.state.playTime += dt;
+      if (window.Farm) { Farm.tick(G, dt); if ((G.hudClock = (G.hudClock || 0) + dt) > 0.25) { G.hudClock = 0; Farm.hud(G); } }
+      if (window.Mine && G.scene === 'map' && (G.mineClock = (G.mineClock || 0) + dt) > 1) { G.mineClock = 0; Mine.tick(G); if (window.Forage) Forage.tick(G); }
       if (G.scene !== 'map' || !G.player) return;
       // Autosave: every few minutes (if set), and whatever was asked for once the player is free again.
       const SV = G.cfg.saving;
@@ -462,7 +476,7 @@
       G.checkEncounter();
     },
     checkEncounter() {
-      if (G.busy || Input.held.through || !G.healthy()) return;
+      if (G.busy || Input.held.through || !G.canFightWild()) return;
       const p = G.player;
       // An encounter area event covering this square overrides the map's encounter table.
       const zone = G.evs.find(e => { const pg = G.page(e); return pg && pg.trigger === 'encounter' && pg.encounter && MF.Quick.inZone(e, pg.encounter, p.x, p.y); });
@@ -528,6 +542,7 @@
         const ev = (front && !(G.page(front).frontOnly && p.dir !== 'up')) ? front : here;
         if (ev) G.runEvent(ev, true);
         else if (window.Home && Home.decorOn(G) && Home.at(G, p.x + dx, p.y + dy)) { G.busy = true; Home.interact(G, p.x + dx, p.y + dy).finally(() => { G.busy = false; }); }
+        else if (window.Farm && Farm.wants(G, p.x + dx, p.y + dy)) { G.busy = true; Farm.act(G, p.x + dx, p.y + dy).finally(() => { G.busy = false; Farm.hud(G); }); }
         else if (G.follower && G.cfg.follower.talk && G.follower.x === p.x + dx && G.follower.y === p.y + dy && G.followerMon()) G.talkToFollower();
       }
       if (a === 'cancel') { G.busy = true; Menus.main(G).finally(() => { G.busy = false; }); }
@@ -706,7 +721,7 @@
           if (!c.silent) await message(c.amount > 0 ? 'Got ' + c.amount + ' ' + (db.system.currency || 'money') + '!' : 'Paid ' + (-c.amount) + ' ' + (db.system.currency || 'money') + '.');
           break;
         case 'heal':
-          st.party.forEach(m => MF.healMonster(db, m));
+          st.party.forEach(m => MF.healMonster(db, m)); if (window.PlayerFight) PlayerFight.heal(G);
           await RUI.fade(true, 200);
           await Promise.all([GameAudio.playMe(G.audioCfg.heal), wait(250)]);
           await RUI.fade(false, 200);
@@ -745,10 +760,21 @@
           break;
         }
         case 'shop': await Shop.open(G, c); break;
-        case 'openScreen': if ((c.screen === 'wardrobe' && !Home.wearOn(G)) || (c.screen === 'decorate' && !Home.decorOn(G))) break; await Menus.open(G, c.screen); break;
+        case 'forage': if (window.Forage) await Forage.pick(G, ev, c.spot); break;
+        case 'mine': if (window.Mine) await Mine.hit(G, ev, c.rock); break;
+        case 'craft': if (window.Craft && Craft.on(G)) await Craft.open(G, c.station); break;
+        case 'cook': if (window.Craft && Craft.on(G, 'cooking')) await Craft.open(G, c.station, { kind: 'cooking' }); break;
+        case 'learnRecipe': if (window.Craft && (Craft.on(G) || Craft.on(G, 'cooking')) && c.recipe) {
+          const r = Craft.find(G, c.recipe);
+          const isNew = r && !MF.Crafting.known(r, Craft.learned(G));
+          Craft.learn(G, c.recipe);
+          if (r && isNew && !c.silent) { GameAudio.se('item'); await message(G.state.playerName + ' learned how to ' + (G.cfg.cooking.recipes.includes(r) ? 'cook ' : 'make ') + Craft.itemName(G, r.output.item) + '!'); }
+        } break;
+        case 'farmDay': if (window.Farm && Farm.on(G)) { if (c.fade !== false) await RUI.fade(true, 300); Farm.nextDay(G, true); if (c.fade !== false) await RUI.fade(false, 300); RUI.toast(Farm.label(G)); } break;
+        case 'openScreen': if ((c.screen === 'equip' && !(window.PlayerFight && PlayerFight.gearOn(G))) || (c.screen === 'creator' && !Home.creatorOn(G)) || (c.screen === 'wardrobe' && !Home.wearOn(G)) || (c.screen === 'decorate' && !Home.decorOn(G))) break; await Menus.open(G, c.screen); break;
         case 'saveGame':
           // 'screen': the save screen (a save point: bed, diary…); 'auto': quietly into the Autosave slot.
-          if (c.heal) { st.party.forEach(m => MF.healMonster(G.db, m)); GameAudio.se('heal'); }
+          if (c.heal) { st.party.forEach(m => MF.healMonster(G.db, m)); if (window.PlayerFight) PlayerFight.heal(G); GameAudio.se('heal'); }
           if (c.mode === 'auto') { await window.api.saveGame(G.projectPath, 0, G.makeSave(true)); GameAudio.se('save'); if (c.message !== false) await message('Your progress was saved.'); }
           else await Menus.saveScreen(G);
           break;
@@ -781,7 +807,7 @@
         case 'wait': await wait((c.frames || 30) * 1000 / 60); break;
         case 'erase': G.erased.add(ev.data.id); G.refreshPages(); break;
         case 'trainerBattle': case 'wildBattle': {
-          if (!G.healthy()) { await message('You don\'t have any monsters that can fight!'); throw new Abort(); }
+          if (c.cmd === 'trainerBattle' ? !G.healthy() : !G.canFightWild()) { await message('You don\'t have any monsters that can fight!'); throw new Abort(); }
           let r;
           if (c.cmd === 'trainerBattle') {
             const party = (c.party || []).filter(p => db.species(p.speciesId)).map(p => MF.createMonster(db, p.speciesId, p.level || 5));
@@ -804,15 +830,16 @@
       GameAudio.pushBgm();
       if (o.isWild) GameAudio.se('encounter');
       GameAudio.playBgm(o.bgm || (o.isWild ? G.audioCfg.battleWild : G.audioCfg.battleTrainer), { restart: true, fade: 0.1 });
-      let r;
+      let r, fight = null;
+      if (window.PlayerFight && PlayerFight.joins(G, o)) { fight = PlayerFight.begin(G, o); o = fight.o; } // the player fights too
       try { r = await BattleScene.run(G, o); }
-      finally { GameAudio.popBgm(); }
+      finally { GameAudio.popBgm(); if (fight) PlayerFight.end(G, fight.real); }
       const db = G.db;
       if (r.result === 'lose' && !o.continueOnLoss) {
         await G.blackout();
         return 'lose';
       }
-      if (r.result === 'lose') G.state.party.forEach(m => MF.healMonster(db, m));
+      if (r.result === 'lose') { G.state.party.forEach(m => MF.healMonster(db, m)); if (window.PlayerFight) PlayerFight.heal(G); }
       else if (G.cfg.saving.autoAfterBattle) G.autosaveSoon('battle');
       G.scene = 'map';
       await RUI.fade(false, 300);
@@ -834,6 +861,7 @@
     async blackout() {
       const db = G.db, rs = db.system.respawn || db.system.start;
       G.state.party.forEach(m => MF.healMonster(db, m));
+      if (window.PlayerFight) PlayerFight.heal(G);
       G.state.money = Math.floor(G.state.money / 2);
       await G.enterMap(rs.mapId, rs.x, rs.y, rs.dir || 'down');
       await RUI.fade(false, 400);
@@ -842,7 +870,7 @@
 
     /* ---------- draw ---------- */
     draw() {
-      const g = G.ctx, W = G.screen.width, H = G.screen.height;
+      const g = G.ctx, W = G.view.width, H = G.view.height;
       g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
       if (!G.map || !G.player || (G.scene !== 'map' && G.scene !== 'battle')) return;
       const T = G.tileSize;
@@ -853,11 +881,12 @@
         const mw = m.width * T, mh = m.height * T;
         cx = mw <= W ? (mw - W) / 2 : Math.max(0, Math.min(mw - W, cx));
         cy = mh <= H ? (mh - H) / 2 : Math.max(0, Math.min(mh - H, cy));
-        if (G.shake && performance.now() < G.shake.until) { cx += (Math.random() * 2 - 1) * G.shake.power; cy += (Math.random() * 2 - 1) * G.shake.power * 0.5; }
+        if (G.shake && performance.now() < G.shake.until) { cx += (Math.random() * 2 - 1) * G.shake.power * G.px; cy += (Math.random() * 2 - 1) * G.shake.power * 0.5 * G.px; }
         cx = Math.round(cx); cy = Math.round(cy);
         G.camX = cx; G.camY = cy;
         g.drawImage(G.below, -cx, -cy);
         if (window.Home) Home.drawFloor(G, g, cx, cy);
+        if (window.Farm) Farm.drawFloor(G, g, cx, cy);
         const chars = G.charList(cx, cy);
         chars.sort((a, b) => a.c.py - b.c.py);
         chars.forEach(it => G.drawChar(g, it, cx, cy));
@@ -873,13 +902,15 @@
       }
       (G.balloons || []).forEach(b => { const at = G.toScreen(b.ch.px * T + T / 2, b.ch.py * T - T - 4 - lift(b.ch)); Object.assign(b.el.style, { left: (at.x - 7) + 'px', top: at.y + 'px' }); });
     },
-    toScreen(wx, wy) { return G.v25 && G.v25.on ? View25.toScreen(G, wx, wy) : { x: wx - G.camX, y: wy - G.camY }; },
+    // A map position (in the map's pixels) to a place on the screen (in screen pixels, for page elements).
+    toScreen(wx, wy) { const p = G.v25 && G.v25.on ? View25.toScreen(G, wx, wy) : { x: wx - G.camX, y: wy - G.camY }; return { x: p.x / G.px, y: p.y / G.px }; },
     // Everything that stands on the map: events with a sprite, the player, furniture, the following monster.
     charList(cx, cy) {
       const p = G.player;
-      const chars = G.evs.filter(e => e.page >= 0 && G.page(e).sprite).map(e => ({ c: e, sprite: G.page(e).sprite }));
+      const chars = G.evs.filter(e => e.page >= 0 && G.page(e).sprite).map(e => ({ c: e, sprite: window.Forage ? Forage.sprite(G, e, G.page(e).sprite) : G.page(e).sprite }));
       chars.push({ c: p, sprite: p.sprite, sheet: window.Home && Home.playerSheet(G) });
       if (window.Home) chars.push(...Home.sprites(G, cx, cy));
+      if (window.Farm) chars.push(...Farm.sprites(G, cx, cy));
       const fm = G.follower && G.followerMon();
       if (fm) { const sp = G.db.species(fm.speciesId); chars.push({ c: G.follower, sprite: sp && sp.overworld, mon: sp }); }
       return chars;

@@ -164,13 +164,13 @@ for (let i = 0; i < 3000; i++) {
   const d = C.withDefaults({});
   assert.strictEqual(d.terms.dex, 'DB'); assert.strictEqual(d.terms.pp, 'EP'); assert.strictEqual(d.terms.ppLong, 'Energy Points');
   assert.deepStrictEqual(d.titleScreen.menu.filter(e => e.on).map(e => e.id), ['new', 'continue', 'options']);
-  assert.deepStrictEqual(d.menus.main.map(e => e.id), ['dex', 'party', 'bag', 'worldmap', 'storage', 'decorate', 'wardrobe', 'save', 'options', 'close']);
+  assert.deepStrictEqual(d.menus.main.map(e => e.id), ['dex', 'party', 'bag', 'worldmap', 'storage', 'decorate', 'wardrobe', 'equip', 'save', 'options', 'close']);
   assert.ok(!d.decorating.enabled && !d.wardrobe.enabled, 'optional features start off');
   assert.ok(d.menus.bag.every(e => !e.on), 'bag shortcuts start off');
   // saved order, names and choices are kept
   const kept = C.withDefaults({ menus: { main: [{ id: 'save', label: 'Record', on: true }, { id: 'dex', label: 'Book', on: false }] }, terms: { pp: 'MP' } });
   assert.deepStrictEqual(kept.menus.main.slice(0, 2).map(e => e.id + ':' + e.label + ':' + e.on), ['save:Record:true', 'dex:Book:false']);
-  assert.strictEqual(kept.menus.main.length, 10);
+  assert.strictEqual(kept.menus.main.length, 11);
   const old = C.withDefaults({ menus: { main: [{ id: 'dex', label: 'DB', on: true }, { id: 'save', label: 'Save', on: true }, { id: 'close', label: 'Close', on: true }] } });
   assert.deepStrictEqual(old.menus.main.map(e => e.id).slice(-1), ['close'], 'new entries go before Close'); assert.strictEqual(kept.terms.pp, 'MP'); assert.strictEqual(kept.terms.dex, 'DB');
   assert.strictEqual(C.word(d.terms, 'Open the {dex}'), 'Open the DB');
@@ -293,6 +293,177 @@ for (let i = 0; i < 3000; i++) {
     assert.ok([[0, -1], [0, 1]].some(([dx, dy]) => Math.abs(HG.get(m5, x + dx, y + dy) - HG.get(m5, x, y)) === 1), 'stairs at ' + x + ',' + y + ' join two levels');
   assert.ok(read('maps/map003.json').edges.right.mapId === 'map005', 'Lakeside leads east to Hilltop Trail');
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', 'sounds', 'jump.mp3')), 'the jump sound is in the library');
+}
+
+// ---------- character creator settings and recolouring ----------
+{
+  const CC = require('../src/shared/creator');
+  const d = CC.withDefaults(undefined);
+  assert.strictEqual(d.enabled, false, 'the creator is off unless turned on');
+  assert.strictEqual(d.skins.length, 8, 'eight basic skin colours');
+  assert.strictEqual(CC.offered(d.hairColours).length, 8, 'eight hair colours offered to start with');
+  CC.ART.forEach(rel => assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', rel)) && fs.existsSync(path.join(__dirname, '..', 'templates', 'sample', 'assets', rel)), rel + ' is in the library and the sample'));
+  const look = CC.firstLook(d);
+  assert.ok(look.skin === '#f6d7c3' && /hair-short/.test(look.hair) && /top-tshirt/.test(look.top), 'the first choice of each');
+  assert.deepStrictEqual(CC.layers(d, look).map(l => l.sheet.split('creator-')[1]), ['body.png', 'bottom-trousers.png', 'top-tshirt.png', 'hair-short.png'], 'drawn body, bottoms, top, hair');
+  const px = Buffer.from([200, 200, 200, 255, 100, 100, 100, 255, 24, 20, 37, 255, 255, 255, 255, 255, 200, 200, 200, 0]);
+  CC.tint(px, '#c68a62');
+  assert.deepStrictEqual([...px.slice(0, 3)], [198, 138, 98], 'grey 200 becomes the colour itself');
+  assert.deepStrictEqual([...px.slice(4, 7)], [99, 69, 49], 'darker greys become a shadow of it');
+  assert.deepStrictEqual([...px.slice(8, 15)], [24, 20, 37, 255, 255, 255, 255], 'outlines and pure white are left alone');
+  assert.ok(!CC.hasGreys(Buffer.from([24, 20, 37, 255])) && CC.hasGreys(Buffer.from([150, 150, 150, 255])), 'hasGreys');
+  const kept = CC.withDefaults({ enabled: true, skins: [{ name: 'Blue', color: '#0000ff', on: true }] });
+  assert.ok(kept.enabled && kept.skins.length === 1 && kept.tops.length === 4, 'saved settings are kept, missing ones filled in');
+  assert.strictEqual(require('../src/shared/gameconfig').withDefaults({ creator: { enabled: true } }).creator.skins.length, 8, 'gameconfig fills in the creator');
+}
+
+// ---------- farming: days, seasons, growing, dying, harvesting ----------
+{
+  const FM = require('../src/shared/farming');
+  const cfg = FM.withDefaults({ enabled: true, seasonDays: 3 });
+  assert.deepStrictEqual([1, 3, 4, 7, 12, 13].map(d => FM.seasonOf(cfg, d)), [0, 0, 1, 2, 3, 0], 'seasons go round every 3 days');
+  assert.strictEqual(FM.label(cfg, 5), 'Summer, day 2');
+  const turnip = FM.plantDefaults({ id: 'turnip', days: 3, seasons: [0], harvestMin: 2, harvestMax: 2 });
+  const plot = { p: 'turnip', age: 0, w: 1 };
+  assert.strictEqual(FM.stage(plot, turnip), 0, 'just planted: seeds');
+  FM.grow(plot, turnip, 1, 0); assert.strictEqual(plot.age, 1, 'watered: grows a day');
+  assert.strictEqual(FM.stage(plot, turnip), 1, 'growth');
+  FM.grow(plot, turnip, 2, 0); assert.strictEqual(plot.age, 1, 'not watered: no growth'); assert.strictEqual(plot.dry, 1);
+  plot.w = 3; FM.grow(plot, turnip, 3, 0); assert.strictEqual(FM.stage(plot, turnip), 2, 'growth 2');
+  plot.w = 4; FM.grow(plot, turnip, 4, 0); assert.ok(FM.ready(plot, turnip) && FM.stage(plot, turnip) === 3, 'fully grown');
+  assert.strictEqual(FM.harvest(plot, turnip), 2, 'harvest gives 2'); assert.ok(!plot.p, 'a one-harvest plant is used up');
+  const tomato = FM.plantDefaults({ id: 'tomato', days: 5, regrow: 2 }), tp = { p: 'tomato', age: 5 };
+  FM.harvest(tp, tomato, () => 0); assert.ok(tp.p === 'tomato' && tp.age === 3, 'a regrowing plant goes back 2 days');
+  const dry = { p: 'turnip', age: 1 }; FM.grow(dry, turnip, 5, 0); FM.grow(dry, turnip, 6, 0); assert.ok(dry.dead, 'dies after 2 days without water');
+  const out = { p: 'turnip', age: 1, w: 3 }; FM.grow(out, turnip, 3, 1); assert.ok(out.dead, 'dies out of season');
+  const hardy = FM.plantDefaults({ id: 'h', days: 2, dies: false, needsWater: false });
+  const hp = { p: 'h', age: 0 }; FM.grow(hp, hardy, 1, 3); FM.grow(hp, hardy, 2, 3); assert.ok(FM.ready(hp, hardy) && !hp.dead, 'no water needed, never dies');
+  assert.strictEqual(FM.STARTER.plants.length, 4);
+  FM.STARTER.plants.forEach(([id]) => [1, 2, 3, 4].forEach(n => assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', 'decorations', 'crop-' + id + '-' + n + '.png')), id + ' stage ' + n)));
+  FM.STARTER.tools.forEach(t => assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', t[2])), t[2]));
+  assert.ok(require('../src/shared/gameconfig').withDefaults({}).farming.enabled === false, 'farming is off unless turned on');
+}
+
+// ---------- crafting: recipes, making, combining ----------
+{
+  const CF = require('../src/shared/crafting');
+  const d = CF.withDefaults(undefined);
+  assert.ok(!d.enabled && d.stations[0].id === 'workbench' && d.freeCombine, 'crafting defaults');
+  const rope = CF.recipeDefaults({ id: 'rope', inputs: [{ item: 'fibre', n: 2 }], output: { item: 'rope', n: 1 } });
+  const orb = CF.recipeDefaults({ id: 'orb', inputs: [{ item: 'wood', n: 1 }, { item: 'stone', n: 1 }], output: { item: 'ball', n: 2 }, known: false });
+  assert.strictEqual(CF.times(rope, { fibre: 5 }), 2, 'enough fibre for 2 ropes');
+  assert.strictEqual(CF.times(orb, { wood: 3 }), 0, 'no stone, no orb');
+  const bag = { wood: 1, stone: 2 };
+  assert.ok(CF.make(orb, bag) && bag.ball === 2 && !bag.wood && bag.stone === 1, 'making takes the ingredients and gives the result');
+  assert.ok(!CF.make(orb, bag), 'can\'t make it without everything');
+  assert.strictEqual(CF.match([rope, orb], 'workbench', ['stone', 'wood']), orb, 'combining finds a recipe in any order');
+  assert.strictEqual(CF.match([rope, orb], 'workbench', ['fibre', 'fibre'].slice(0, 1)), rope, 'the same thing twice');
+  assert.strictEqual(CF.match([rope, orb], 'kitchen', ['stone', 'wood']), null, 'only recipes made at this station');
+  assert.ok(!CF.known(orb, {}) && CF.known(orb, { orb: true }) && CF.known(rope, {}), 'known from the start, or learned');
+  assert.strictEqual(CF.STARTER.recipes.length, 3);
+  assert.strictEqual(require('../src/shared/gameconfig').withDefaults({}).crafting.enabled, false, 'crafting is off unless turned on');
+  const Q = require('../src/shared/quick');
+  const pages = Q.build({ type: 'station', sprite: 'characters/workbench.png', station: 'workbench', text: 'A sturdy bench.' }, {});
+  assert.deepStrictEqual(pages[0].commands.map(c => c.cmd), ['text', 'craft'], 'the Crafting station quick event');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', 'characters', 'workbench.png')), 'the workbench sprite is in the library');
+}
+
+// ---------- mining: drops, rocks coming back, what resources are for ----------
+{
+  const MN = require('../src/shared/mining');
+  assert.ok(!MN.withDefaults().enabled, 'mining is off unless turned on');
+  const rock = MN.rockDefaults({ id: 'r', drops: [{ item: 'stone', min: 1, max: 2, chance: 100 }, { item: 'gem', min: 1, max: 1, chance: 10 }, { item: 'stone', min: 1, max: 1, chance: 100 }] });
+  const seq = vals => { let i = 0; return () => vals[i++ % vals.length]; };
+  assert.deepStrictEqual(MN.roll(rock, seq([0, 0.99, 0.5, 0, 0])), [{ item: 'stone', n: 3 }], 'always-drops add up (2 + 1); the 10% gem missed');
+  assert.deepStrictEqual(MN.roll(rock, seq([0, 0, 0.05, 0, 0, 0])).map(d => d.item + d.n).join(), 'stone2,gem1', 'the gem at 5% < 10%');
+  assert.ok(MN.gone({ at: 100, back: 600 }, 500) && !MN.gone({ at: 100, back: 600 }, 800) && MN.gone({ at: 0, back: 0 }, 1e9), 'rocks come back after their time (0 = never)');
+  assert.ok(MN.forSelling({ kind: 'material', use: 'both' }) && !MN.forSelling({ kind: 'material', use: 'craft' }) && MN.forSelling({ kind: 'heal' }), 'crafting-only resources can\'t be sold');
+  assert.ok(!MN.forCrafting({ kind: 'material', use: 'sell' }) && MN.forCrafting({ kind: 'material' }), 'selling-only resources aren\'t for crafting');
+  assert.deepStrictEqual(require('../src/shared/quick').build({ type: 'rock', rock: 'stone_rock', sprite: 'characters/rock-stone.png' }, {})[0].commands, [{ cmd: 'mine', rock: 'stone_rock' }], 'the Mining rock quick event');
+  MN.STARTER.rocks.forEach(r => assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', r[2])), r[2]));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', MN.STARTER.pickaxe[1])), 'the pickaxe icon');
+}
+
+// ---------- foraging: spots, seasons, drops ----------
+{
+  const FG = require('../src/shared/foraging');
+  assert.ok(!FG.withDefaults().enabled, 'foraging is off unless turned on');
+  const bush = FG.spotDefaults({ id: 'b', seasons: [0, 1], drops: [{ item: 'berry', min: 2, max: 2, chance: 100 }, { item: 'gold', min: 1, max: 1, chance: 5 }] });
+  assert.deepStrictEqual(FG.roll(bush, () => 0.5), [{ item: 'berry', n: 2 }], 'berries always, the 5% special item missed');
+  assert.ok(FG.inSeason(bush, 0) && !FG.inSeason(bush, 3) && FG.inSeason(bush, null) && FG.inSeason(FG.spotDefaults({}), 3), 'seasons (none = all year; no farming = all year)');
+  assert.ok(FG.gone({ at: 0, back: 60 }, 30) && !FG.gone({ at: 0, back: 60 }, 61), 'grows back after its time');
+  assert.deepStrictEqual(require('../src/shared/quick').build({ type: 'forage', spot: 'berry_bush', sprite: 'characters/forage-berry-bush.png' }, {})[0].commands, [{ cmd: 'forage', spot: 'berry_bush' }], 'the Foraging spot quick event');
+  FG.STARTER.spots.forEach(sp => [sp[2], sp[3]].filter(Boolean).forEach(f => assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', f)), f)));
+  assert.strictEqual(require('../src/shared/gameconfig').withDefaults({ foraging: { enabled: true } }).foraging.spots.length, 0);
+}
+
+// ---------- cooking: settings, starter set, the Cooking station quick event ----------
+{
+  const CK = require('../src/shared/cooking'), CF = require('../src/shared/crafting');
+  const d = CK.withDefaults();
+  assert.ok(!d.enabled && d.stations[0].id === 'cooking_pot' && d.freeCombine, 'cooking defaults');
+  assert.strictEqual(CK.STARTER.recipes.length, 5);
+  const ids = new Set(CK.STARTER.recipes.map(r => r[0]).concat(CF.STARTER.recipes.map(r => r[0])));
+  assert.strictEqual(ids.size, 8, 'cooking and crafting recipe ids never clash');
+  const keys = new Set(CK.STARTER.supplies.concat(CK.STARTER.foraged).map(x => x[0]));
+  CK.STARTER.recipes.forEach(([id, ins, , , needs]) => ins.forEach(([k]) => assert.ok(keys.has(k) || k === needs, id + ' uses ' + k)));
+  const FG = require('../src/shared/foraging');
+  CK.STARTER.foraged.forEach(([k, name]) => assert.ok(FG.STARTER.items.some(i => i[1] === name), name + ' matches the foraging starter set'));
+  assert.deepStrictEqual(require('../src/shared/quick').build({ type: 'kitchen', sprite: 'characters/cooking-pot.png', station: 'cooking_pot' }, {})[0].commands, [{ cmd: 'cook', station: 'cooking_pot' }], 'the Cooking station quick event');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'library', 'characters', 'cooking-pot.png')), 'the cooking pot sprite');
+  assert.strictEqual(require('../src/shared/gameconfig').withDefaults({}).cooking.enabled, false, 'cooking is off unless turned on');
+}
+
+// ---------- the player fights: fixed stats, no experience, stepping in ----------
+{
+  const FT = require('../src/shared/fighter');
+  const cfg = FT.withDefaults({ enabled: true, moves: ['tackle', 'growl', 'nope'] });
+  assert.deepStrictEqual(cfg.stats, FT.DEFAULT_STATS, 'about as strong as a level 5 monster');
+  const me = FT.build(cfg, 'Red', id => db.move(id), null);
+  assert.ok(me.fighter && me.hp === 22 && me.moves.map(m => m.id).join() === 'tackle,growl', 'built with its moves (unknown ones skipped)');
+  const later = FT.build(FT.withDefaults({ stats: { hp: 44 }, moves: ['tackle'] }), 'Red', id => db.move(id), Object.assign({}, me, { hp: 11 }));
+  assert.strictEqual(later.hp, 22, 'HP keeps its share when the maximum changes');
+  db.monsters.__player = FT.species(cfg, '');
+  let won = 0, steps = 0;
+  for (let i = 0; i < 40; i++) {
+    const r = MF.makeRng(500 + i);
+    const fighter = FT.build(cfg, 'Red', id => db.move(id), null);
+    const fainted = MF.createMonster(db, species[0], 5, { rng: r }); fainted.hp = 0;
+    const b = new MF.Battle(db, { playerParty: i % 2 ? [fighter] : [fainted, fighter], enemyParty: [MF.createMonster(db, species[i % species.length], 2, { rng: r })], playerActive: 1, enemyActive: 1, isWild: true, canCapture: false, bag: {}, rng: r });
+    const ev0 = b.start();
+    if (ev0.some(e => e.type === 'msg' && /Red steps up to fight!/.test(e.text))) steps++;
+    let turns = 0;
+    while (b.state !== 'ended' && ++turns < 300) {
+      if (b.state === 'replace') { const map = {}; const bench = b.benchIndices(0); b.replaceSlots().forEach((sl, k) => { map[sl] = bench[k]; }); b.submitReplacements(map); continue; }
+      b.submit(b.inputSlots().map(slot => ({ slot, kind: 'move', moveIndex: 0, target: { side: 1, slot: b.aliveSlots(1)[0] } })));
+    }
+    if (b.result === 'win') won++;
+    assert.ok(fighter.exp === MF.expForLevel('medium', 5) && fighter.level === 5 && fighter.stats.hp === 22, 'with levelling off, the player never gains experience');
+  }
+  delete db.monsters.__player;
+  assert.strictEqual(steps, 40, 'the player steps up to fight, alone or when the monsters have fainted');
+  assert.ok(won > 20, 'a level 5 player beats level 2 wild monsters most of the time (' + won + '/40)');
+  assert.strictEqual(require('../src/shared/gameconfig').withDefaults({}).playerFight.enabled, false, 'off unless turned on');
+  // levelling up and gear
+  const lv = FT.withDefaults({ enabled: true, levelUp: true, moves: ['tackle'], growth: 'fast', maxLevel: 8 });
+  const p = FT.build(lv, 'Red', id => db.move(id), null, null);
+  const ev = FT.gainExp(p, 100000);
+  assert.ok(p.level === 8 && ev.length === 3 && p.stats.atk === 11 + 3 * 2 && p.stats.hp === 22 + 3 * 3, 'levels up to the highest level, adding perLevel each time');
+  const again = FT.build(lv, 'Red', id => db.move(id), p, null);
+  assert.ok(again.level === 8 && again.stats.atk === 17, 'the level is kept when the player is rebuilt');
+  assert.strictEqual(FT.build(cfg, 'Red', id => db.move(id), p, null).level, 5, 'with levelling off the player stays at the starting level');
+  const stick = { kind: 'gear', gear: { slot: 'weapon', bonus: { atk: 3 } } }, armour = { kind: 'gear', gear: { slot: 'armour', bonus: { def: 8, spe: -1 } } };
+  const bonus = FT.gearBonus([stick, armour]);
+  const geared = FT.build(cfg, 'Red', id => db.move(id), null, bonus);
+  assert.ok(geared.stats.atk === 14 && geared.stats.def === 18 && geared.stats.spe === 9, 'gear adds to (or takes from) the stats');
+  assert.strictEqual(FT.GEAR.length, 5);
+  db.monsters.__player = FT.species(lv, '');
+  const r = MF.makeRng(7), me2 = FT.build(lv, 'Red', id => db.move(id), null, null);
+  const b2 = new MF.Battle(db, { playerParty: [me2], enemyParty: [MF.createMonster(db, species[0], 3, { rng: r })], playerActive: 1, enemyActive: 1, isWild: true, canCapture: false, bag: {}, rng: r });
+  b2.start(); let t2 = 0;
+  while (b2.state !== 'ended' && ++t2 < 300) b2.submit(b2.inputSlots().map(slot => ({ slot, kind: 'move', moveIndex: 0, target: { side: 1, slot: b2.aliveSlots(1)[0] } })));
+  delete db.monsters.__player;
+  if (b2.result === 'win') assert.ok(me2.exp > MF.expForLevel('fast', 5), 'with levelling up on, the player gains experience in battle');
 }
 
 console.log('All engine tests passed. Outcomes over 3000 battles:', tally, 'longest:', turnsMax, 'turns');

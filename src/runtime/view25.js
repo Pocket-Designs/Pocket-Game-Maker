@@ -83,7 +83,7 @@
 
     /* ---------- tilted camera ---------- */
     setupTilt(G) {
-      const v = G.v25, W = G.screen.width, H = G.screen.height, t = Math.max(0.2, Math.min(1, +v.view.tilt || 0.55));
+      const v = G.v25, W = G.view.width, H = G.view.height, t = Math.max(0.2, Math.min(1, +v.view.tilt || 0.55));
       const sTop = 1 - 0.42 * t, vk = 1 - 0.32 * t;
       v.sRow = new Float32Array(H + 1); v.srcY = new Float32Array(H + 2);
       for (let y = 0; y <= H; y++) v.sRow[y] = sTop + (1 - sTop) * (y / H);
@@ -96,7 +96,7 @@
 
     /* ---------- drawing ---------- */
     draw(G) {
-      const v = G.v25, g = G.ctx, W = G.screen.width, H = G.screen.height;
+      const v = G.v25, g = G.ctx, W = G.view.width, H = G.view.height;
       g.fillStyle = v.view.sky || '#000'; g.fillRect(0, 0, W, H);
       if (!v.tilted) {
         const T = G.tileSize, m = G.map, c = V.centre(G);
@@ -155,6 +155,7 @@
         // tilted camera on a flat map: the usual layers
         g.drawImage(G.below, -cx, -cy);
         if (window.Home) Home.drawFloor(G, g, cx, cy);
+        if (window.Farm) Farm.drawFloor(G, g, cx, cy);
         drawChars(chars);
         g.drawImage(G.above, -cx, -cy);
       } else {
@@ -164,6 +165,7 @@
         for (let y = y0; y <= y1; y++) {
           g.drawImage(v.rowsB[y], -cx, y * T - v.maxH * v.L - cy);
           if (window.Home) Home.drawFloor(G, g, cx, cy, y);
+          if (window.Farm) Farm.drawFloor(G, g, cx, cy, y);
           const here = [];
           while (ci < chars.length && chars[ci].row === y) here.push(chars[ci++]);
           drawChars(here);
@@ -177,11 +179,11 @@
     toScreen(G, wx, wy) {
       const v = G.v25;
       if (!v || !v.on || !v.tilted) return { x: wx - G.camX, y: wy - G.camY };
-      const sy = wy - v.cy, H = G.screen.height;
+      const sy = wy - v.cy, H = G.view.height;
       let lo = 0, hi = H;
       while (lo < hi) { const mid = (lo + hi) >> 1; if (v.srcY[mid + 1] <= sy) lo = mid + 1; else hi = mid; }
       const y = Math.max(0, Math.min(H, lo));
-      return { x: G.screen.width / 2 + (wx - v.cx - v.Ws / 2) * v.sRow[y], y };
+      return { x: G.view.width / 2 + (wx - v.cx - v.Ws / 2) * v.sRow[y], y };
     }
   };
 })();

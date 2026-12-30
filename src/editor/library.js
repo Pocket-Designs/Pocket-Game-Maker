@@ -144,7 +144,7 @@
       if (!m) { UI.alert('No library settings', 'The library has no saved settings for this tileset yet. Use "Save to library" first.'); return false; }
       ts.flags = m.tiles.map(t => MF.Tiles.flagFromMapping(t)); if (m.animSpeed) ts.animSpeed = m.animSpeed;
       ts.names = m.tiles.map(t => t.name || '');
-      if (m.tileSize) ts.tileSize = m.tileSize;
+      if (m.tileSize && !App.proj.system.pixelSize) ts.tileSize = m.tileSize; // projects with a pixel size keep their own tile size (the library's art was resized when it was added)
       App.markDirty();
       UI.toast('Loaded ' + m.tiles.length + ' tile settings from the library');
       return true;

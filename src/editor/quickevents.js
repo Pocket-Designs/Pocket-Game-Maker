@@ -12,6 +12,10 @@
     npc: { label: 'Person (NPC)', icon: '☺', blurb: 'Someone the player can talk to. They can just chat, give an item once, or battle the player, and can stand still, wander or walk a set route.' },
     lever: { label: 'Switch / lever', icon: '⏻', blurb: 'An on/off switch the player flips with the action button. It turns a game switch ON or OFF, so doors, bridges and people elsewhere can react (use “Switch is ON / OFF” in their page conditions).' },
     cutscene: { label: 'Cut scene', icon: '🎬', blurb: 'A scene that plays when the player steps into an area, arrives on the map, talks to someone or when a switch turns on. Play a movie file, or build the scene from your game: text, moving characters, speech bubbles, camera moves, fades, pictures and music.' },
+    kitchen: { label: 'Cooking station', icon: '♨', feature: 'cooking', blurb: 'A cooking pot, stove or kitchen where the player cooks dishes from the recipes in Database → Cooking. Needs Cooking turned on in Database → Features.' },
+    station: { label: 'Crafting station', icon: '⚒', feature: 'crafting', blurb: 'A workbench (or other station) where the player makes things from the recipes in Database → Recipes. Needs Crafting turned on in Database → Features.' },
+    forage: { label: 'Foraging spot', icon: '❦', feature: 'foraging', blurb: 'A berry bush, a mushroom patch or wild herbs: the player picks what grows here, then it grows back after a while. Set up in Database → Foraging.' },
+    rock: { label: 'Mining rock', icon: '⛏', feature: 'mining', blurb: 'A rock the player breaks with a pickaxe from the bag. It gives the resources set in Database → Rocks, then comes back after a while.' },
     savepoint: { label: 'Save point', icon: '💾', blurb: 'A bed, a diary or a save crystal: the player uses it to save the game. It can ask first and heal the party (like resting in a bed). Put it on a bed tile or give it a sprite.' },
     shop: { label: 'Shopkeeper', icon: '$', blurb: 'A shop the player talks to. Choose what it sells and whether the player can sell items back.' },
     exit: { label: 'Exit / door', icon: '⇲', blurb: 'Takes the player to another place: a doorway, stairs or cave entrance. To move between maps by walking off the edge instead, use Map edges in the map properties (right-hand panel).' }
@@ -37,6 +41,10 @@
         trainerName: 'Trainer', party: mons.length ? [{ speciesId: mons[0].id, level: 5 }] : [], reward: 100, sight: 4, active: 0, winText: 'You\'re strong!', loseText: 'Better luck next time!' };
     }
     if (type === 'lever') return { type, switchId: 1, offSprite: SPRITES.leverOff, onSprite: SPRITES.leverOn, oneWay: false, onText: '', offText: '', doneText: 'It won\'t budge.', sound: (App.proj.system.audio && App.proj.system.audio.sfx && App.proj.system.audio.sfx.confirm) || '' };
+    if (type === 'kitchen') return { type, sprite: 'characters/cooking-pot.png', dir: 'down', station: (MF.Cooking.withDefaults(App.proj.system.cooking).stations[0] || {}).id || 'cooking_pot', text: '' };
+    if (type === 'station') return { type, sprite: 'characters/workbench.png', dir: 'down', station: (MF.Crafting.withDefaults(App.proj.system.crafting).stations[0] || {}).id || 'workbench', text: '' };
+    if (type === 'forage') { const s = MF.Foraging.withDefaults(App.proj.system.foraging).spots[0] || {}; return { type, spot: s.id || '', sprite: s.sprite || 'characters/forage-berry-bush.png' }; }
+    if (type === 'rock') { const r = MF.Mining.withDefaults(App.proj.system.mining).rocks[0] || {}; return { type, rock: r.id || '', sprite: r.sprite || 'characters/rock-stone.png' }; }
     if (type === 'savepoint') return { type, sprite: '', dir: 'down', ask: true, text: 'Your bed. Have a rest and save your progress?', yes: 'Yes', no: 'No', heal: true, mode: 'screen' };
     if (type === 'cutscene') return { type, start: 'step', width: 1, height: 1, repeat: 'once', switchId: 0, afterSwitch: 0, sprite: '', dir: 'down', afterText: '',
       content: 'steps', bars: true, commands: [{ cmd: 'text', speaker: '', text: 'Something is about to happen…' }],
@@ -144,6 +152,36 @@
         h('p', { class: 'muted' }, 'Other events react through their page conditions: give a page “Switch is ON” (for example, a bridge appears) or “Switch is OFF”.')
       ];
       void sw;
+    } else if (q.type === 'kitchen') {
+      const C = MF.Cooking.withDefaults(App.proj.system.cooking);
+      body = [
+        row(UI.assetPicker('Sprite', q, 'sprite', 'characters', { preview: 'charFrame' }),
+          field('Station', q, 'station', { type: 'select', width: '200px', options: C.stations.map(s => [s.id, s.name]) })),
+        field('Message first (optional)', q, 'text', { type: 'textarea', rows: 2 }),
+        h('p', { class: 'muted' }, C.recipes.filter(r => (r.station || 'cooking_pot') === q.station).length + ' recipe(s) are cooked at this station. Add them in Database → Cooking.' + (C.enabled ? '' : ' Cooking is turned off: turn it on in Database → Features.'))
+      ];
+    } else if (q.type === 'station') {
+      const C = MF.Crafting.withDefaults(App.proj.system.crafting);
+      body = [
+        row(UI.assetPicker('Sprite', q, 'sprite', 'characters', { preview: 'charFrame' }),
+          field('Station', q, 'station', { type: 'select', width: '200px', options: C.stations.map(s => [s.id, s.name]) })),
+        field('Message first (optional)', q, 'text', { type: 'textarea', rows: 2 }),
+        h('p', { class: 'muted' }, C.recipes.filter(r => (r.station || 'workbench') === q.station).length + ' recipe(s) are made at this station. Add them in Database → Recipes.' + (C.enabled ? '' : ' Crafting is turned off: turn it on in Database → Features.'))
+      ];
+    } else if (q.type === 'forage') {
+      const F = MF.Foraging.withDefaults(App.proj.system.foraging), s = F.spots.find(x => x.id === q.spot);
+      body = [
+        row(field('Kind of spot', q, 'spot', { type: 'select', width: '240px', options: F.spots.map(x => [x.id, x.name]), onChange: v => { const k = F.spots.find(x => x.id === v); if (k && k.sprite) q.sprite = k.sprite; redraw(); } }),
+          UI.assetPicker('Sprite', q, 'sprite', 'characters', { preview: 'charFrame' })),
+        h('p', { class: 'muted' }, s ? 'Gives: ' + ((s.drops || []).filter(d => d.item).map(d => (App.proj.items.find(i => i.id === d.item) || { name: d.item }).name + ' (' + (d.chance == null ? 100 : d.chance) + '%)').join(', ') || 'nothing yet') + '. ' + (s.respawn ? 'Grows back after ' + s.respawn + ' minutes of play.' : 'Never grows back.') + (s.emptySprite ? ' Shows its picked picture until then.' : ' Disappears until then.') : 'Make kinds of spot in Database → Foraging first.')
+      ];
+    } else if (q.type === 'rock') {
+      const M = MF.Mining.withDefaults(App.proj.system.mining), r = M.rocks.find(x => x.id === q.rock);
+      body = [
+        row(field('Kind of rock', q, 'rock', { type: 'select', width: '240px', options: M.rocks.map(x => [x.id, x.name]), onChange: v => { const k = M.rocks.find(x => x.id === v); if (k && k.sprite) q.sprite = k.sprite; redraw(); } }),
+          UI.assetPicker('Sprite', q, 'sprite', 'characters', { preview: 'charFrame' })),
+        h('p', { class: 'muted' }, r ? 'Breaks after ' + (r.hits || 1) + ' swing(s) and gives: ' + ((r.drops || []).filter(d => d.item).map(d => (App.proj.items.find(i => i.id === d.item) || { name: d.item }).name + ' (' + (d.chance == null ? 100 : d.chance) + '%)').join(', ') || 'nothing yet') + '. ' + (r.respawn ? 'Comes back after ' + r.respawn + ' minutes of play.' : 'Never comes back.') : 'Make kinds of rock in Database → Rocks first.')
+      ];
     } else if (q.type === 'savepoint') {
       body = [
         row(UI.assetPicker('Sprite (optional: leave empty to use it on a bed or other tile)', q, 'sprite', 'characters', { preview: 'charFrame' }),
@@ -241,6 +279,8 @@
       if (t === 'npc' && q.role === 'trainer' && !App.proj.monsters.length) return UI.alert('No monsters yet', 'Add some monsters in Database → Monsters first.');
       let addedSwitch = false;
       if (t === 'lever' && !ev) { const sw = App.proj.system.switches; sw.push('Lever ' + sw.length); q.switchId = sw.length - 1; addedSwitch = true; }
+      if (t === 'forage' && !MF.Foraging.withDefaults(App.proj.system.foraging).spots.length) return UI.alert('No foraging spots yet', 'Make kinds of spot in Database → Foraging first (or add the starter foraging set in Database → Features).');
+      if (t === 'rock' && !MF.Mining.withDefaults(App.proj.system.mining).rocks.length) return UI.alert('No rocks yet', 'Make kinds of rock in Database → Rocks first (or add the starter mining set in Database → Features).');
       if (!['encounter', 'exit', 'cutscene', 'savepoint'].includes(t)) await ensureSprites(q.type === 'chest' ? [q.sprite, q.openSprite] : q.type === 'lever' ? [q.offSprite, q.onSprite] : [q.sprite]);
       const name = { v: ev ? ev.name : TYPES[q.type].label };
       const box = h('div');
@@ -293,7 +333,7 @@
       return App.playtest({ mapId: map.id, x: p.x, y: p.y, dir: p.y > ev.y ? 'up' : 'down', runEvent: ev.id });
     },
     menuItems(x, y, area) {
-      return Object.entries(TYPES).map(([k, t]) => (k === 'encounter' && area && (area.w > 1 || area.h > 1))
+      return Object.entries(TYPES).filter(([k, t]) => !t.feature || (App.proj.system[t.feature] || {}).enabled).map(([k, t]) => (k === 'encounter' && area && (area.w > 1 || area.h > 1))
         ? { label: 'Quick event: ' + t.label + ' (' + area.w + '×' + area.h + ' selected)…', action: () => QE.open('encounter', x, y, null, area) }
         : { label: 'Quick event: ' + t.label + '…', action: () => QE.open(k, x, y) });
     },

@@ -6,6 +6,7 @@ const CR = require('./src/shared/credits');
 const LAYERS = require('./src/shared/layers');
 const TILES = require('./src/shared/tiles');
 const { createExporter } = require('./lib/exporter');
+const PX = require('./lib/pixelscale');
 
 const IMG_RE = /\.(png|jpe?g|webp|gif)$/i;
 const ASSET_KINDS = ['tilesets', 'characters', 'monsters', 'battlebacks', 'pictures', 'decorations', 'music', 'sounds', 'movies', 'text'];
@@ -86,6 +87,35 @@ function writeCredits(dir, data) {
   const credits = data.credits || {};
   writeJSON(path.join(dir, 'data', 'credits.json'), credits);
   fs.writeFileSync(path.join(dir, 'CREDITS.md'), CR.toMarkdown(((data.project && data.project.name) || 'Game') + ' asset credits', credits, CREDIT_INTRO_PROJECT));
+}
+
+/* ---------------- pixel size ----------------
+   A project's pixel size (system.pixelSize: 8, 16, 32, 48 or 64) is how many pixels wide one map square's art is.
+   It is chosen when the project is made (new projects: 32) and the built-in 16-pixel art is resized to match. */
+// null for projects made before pixel sizes: their art is copied as it is
+const projectPixelSize = dir => { const s = readJSON(path.join(dir, 'data', 'system.json'), {}); return PX.SIZES.includes(+s.pixelSize) ? +s.pixelSize : null; };
+// Resize a picture file by a power-of-two factor (×2, ×4, ½ …), keeping pixel art sharp.
+function scaleImageFile(src, dst, factor) {
+  if (factor === 1) { if (src !== dst) fs.copyFileSync(src, dst); return true; }
+  const img = nativeImage.createFromPath(src);
+  if (img.isEmpty()) { if (src !== dst) fs.copyFileSync(src, dst); return false; }
+  const { width, height } = img.getSize();
+  const r = PX.scaleBuffer(img.toBitmap(), width, height, factor);
+  fs.writeFileSync(dst, nativeImage.createFromBitmap(r.buf, { width: r.w, height: r.h }).toPNG());
+  return true;
+}
+// Resize the art that is measured in map squares (tilesets, characters, furniture) in a new project.
+function applyPixelSize(dir, size) {
+  const factor = size / PX.BASE;
+  if (factor !== 1) PX.SQUARE_KINDS.forEach(k => {
+    const folder = path.join(dir, 'assets', k);
+    if (!fs.existsSync(folder)) return;
+    fs.readdirSync(folder).filter(f => /\.png$/i.test(f)).forEach(f => scaleImageFile(path.join(folder, f), path.join(folder, f), factor));
+  });
+  const tf = path.join(dir, 'data', 'tilesets.json');
+  writeJSON(tf, readJSON(tf, []).map(t => Object.assign(t, { tileSize: Math.round((t.tileSize || PX.BASE) * factor) })));
+  const sf = path.join(dir, 'data', 'system.json');
+  writeJSON(sf, Object.assign(readJSON(sf, {}), { pixelSize: size }));
 }
 
 function makeBlank(dir, name) {
@@ -228,6 +258,7 @@ function addFromLibrary(projDir, keys, overwrite, existingTilesetIds) {
   const out = { copied: [], skipped: [], tilesets: [], credits: {} };
   const flat = CR.fromLibraryMeta(readJSON(path.join(lib.path, 'library.json'), {}));
   const ids = (existingTilesetIds || []).slice();
+  const size = projectPixelSize(projDir); // the library's art is 16 × 16: resize it to the project's pixel size
   for (const key of keys) {
     const item = lib.items.find(i => i.key === key);
     if (!item) continue;
@@ -235,11 +266,19 @@ function addFromLibrary(projDir, keys, overwrite, existingTilesetIds) {
       const dst = path.join(projDir, 'assets', rel);
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       if (fs.existsSync(dst) && !overwrite) { out.skipped.push(rel); continue; }
-      fs.copyFileSync(path.join(lib.path, rel), dst);
+      const src = path.join(lib.path, rel), kind = rel.split('/')[0];
+      let factor = 1;
+      if (size && PX.SQUARE_KINDS.includes(kind) && /\.png$/i.test(rel)) {
+        let base = kind === 'tilesets' ? ((item.mapping && item.mapping.tileSize) || PX.BASE) : PX.BASE;
+        if (kind === 'characters') { const im = nativeImage.createFromPath(src); if (!im.isEmpty()) { const fw = im.getSize().width / 3; if (PX.SIZES.includes(fw)) base = fw; } }
+        factor = size / base;
+        if (!PX.isScaleFactor(factor)) factor = 1;
+      }
+      scaleImageFile(src, dst, factor);
       out.copied.push(rel);
       out.credits[rel] = Object.assign({ name: item.name }, flat[rel] || { origin: 'Added from your asset library (no credits recorded there yet)', author: '', licence: 'Not set', status: 'Custom' });
     }
-    if (item.kind === 'tilesets') { const ts = tilesetFromMapping(item.files[0], item.mapping, ids); ids.push(ts.id); out.tilesets.push(ts); }
+    if (item.kind === 'tilesets') { const ts = tilesetFromMapping(item.files[0], item.mapping, ids); if (size && PX.isScaleFactor(size / (ts.tileSize || 16))) ts.tileSize = size; ids.push(ts.id); out.tilesets.push(ts); }
   }
   return out;
 }
@@ -286,7 +325,13 @@ function buildMenu() {
       { type: 'separator' },
       ...[['monsters', 'Monsters'], ['moves', 'Moves'], ['types', 'Types'], ['items', 'Items'], ['tilesets', 'Tilesets'], ['audio', 'Music && Sounds'], ['menus', 'Menus && Screens'], ['system', 'System'], ['credits', 'Credits']]
         .map(([tab, label], i) => ({ label, accelerator: 'CmdOrCtrl+Shift+' + (i + 1), click: send('db:' + tab) })),
-      { label: 'World Map', click: send('db:worldmap') }
+      { label: 'World Map', click: send('db:worldmap') },
+      { label: 'Features (character creator, farming, crafting, mining, foraging, cooking, player fights, decorating, wardrobe)', click: send('db:features') },
+      { label: 'Plants (farming)', click: send('db:plants') },
+      { label: 'Recipes (crafting)', click: send('db:recipes') },
+      { label: 'Rocks (mining)', click: send('db:rocks') },
+      { label: 'Foraging spots', click: send('db:foraging') },
+      { label: 'Cooking recipes', click: send('db:cooking') }
     ] },
     { label: 'Scenes', submenu: [
       { label: 'Title Screen && Credits…', accelerator: 'CmdOrCtrl+Shift+T', click: send('title') },
@@ -339,6 +384,7 @@ ipcMain.handle('project:new', async (e, opts) => {
   writeJSON(path.join(dir, 'project.json'), { name: opts.name || safe, engine: 'Pocket-Game-Maker', formatVersion: 1 });
   if (opts.template === 'blank') makeBlank(dir, opts.name || safe);
   else { const s = readJSON(path.join(dir, 'data', 'system.json'), {}); s.title = opts.name || s.title; writeJSON(path.join(dir, 'data', 'system.json'), s); }
+  applyPixelSize(dir, PX.SIZES.includes(+opts.pixelSize) ? +opts.pixelSize : PX.DEFAULT_NEW);
   if (opts.includeLibrary) {
     try {
       const tsFile = path.join(dir, 'data', 'tilesets.json');
@@ -381,7 +427,7 @@ ipcMain.handle('library:saveMapping', (e, projDir, tileset) => {
   }
   const f = libImg.replace(IMG_RE, '') + '.tiles.json';
   const old = readJSON(f, { name: tileset.name, image: path.basename(rel), tileSize: tileset.tileSize || 16, author: '', licence: '', tiles: [] });
-  old.name = tileset.name; old.tileSize = tileset.tileSize || 16; old.animSpeed = tileset.animSpeed || 300;
+  old.name = tileset.name; old.tileSize = old.tileSize || tileset.tileSize || 16; // the library keeps its own art's size, whatever the project's pixel size old.animSpeed = tileset.animSpeed || 300;
   old.tiles = (tileset.flags || []).map((fl, i) => {
     const prev = old.tiles[i] || {};
     const name = (tileset.names && tileset.names[i]) || prev.name || ('Tile ' + i);

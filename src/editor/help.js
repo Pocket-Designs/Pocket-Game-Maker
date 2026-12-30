@@ -18,6 +18,8 @@
       'Height mode (H): raise the ground into hills, cliffs and ledges for a 2.5D look, and drag ready-made shapes onto the map.'
     ]],
     ['Events and the game', [
+      'Database → Features turns extra game systems on and off: the character creator, farming, crafting, mining, foraging, cooking, the player fighting, decorating and the Wardrobe. Hair and clothes drawn in greys take the colour the player picks.',
+      'Farming: tick “Players can farm on this map” in a map\'s properties, and put a Next day command on a bed so players can sleep until their plants grow.',
       'Events mode: right-click an empty square for quick events (treasure chest, item on the ground, sign, shopkeeper, exit / door, monster encounter area, save point).',
       'The light-blue S square is where a new game starts. Move it with right-click → Set player start here in Events mode.',
       'Title & Credits (toolbar) sets up the start screen, its menu and the Credits and Licence screens.',

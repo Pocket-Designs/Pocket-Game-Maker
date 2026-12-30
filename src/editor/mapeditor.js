@@ -37,7 +37,7 @@
       document.getElementById('map-scroll').addEventListener('wheel', e => {
         if (!e.ctrlKey) return;
         e.preventDefault();
-        App.setZoom(App.zoom + (e.deltaY < 0 ? 1 : -1));
+        App.stepZoom(e.deltaY < 0 ? 1 : -1);
       }, { passive: false });
     },
 
@@ -300,7 +300,8 @@
       if (window.TileMix) TileMix.renderTabs();
       const p = this.pal, g = this.pctx;
       if (!this.tsImg) { p.width = 200; p.height = 60; g.fillStyle = '#888'; g.font = '12px sans-serif'; g.fillText('No tileset image', 10, 30); return; }
-      const z = Math.max(1, Math.floor(260 / (this.cols * this.ts))) || 1;
+      // fit the palette to the panel: bigger for small tiles, and halved (or quartered) for big 64-pixel tilesets
+      const fit = 260 / (this.cols * this.ts), z = fit >= 1 ? Math.floor(fit) : fit >= .5 ? .5 : .25;
       this.palZ = z;
       const S = this.ts * z;
       p.width = this.cols * S; p.height = this.rows * S;

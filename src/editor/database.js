@@ -11,7 +11,7 @@
   const DB = window.DB = {
     tab: 'monsters', sel: {},
 
-    TABS: [['monsters', 'Monsters'], ['moves', 'Moves'], ['types', 'Types'], ['items', 'Items'], ['tilesets', 'Tilesets'], ['audio', 'Music & sounds'], ['menus', 'Menus & screens'], ['worldmap', 'World map'], ['system', 'System'], ['credits', 'Credits']],
+    TABS: [['monsters', 'Monsters'], ['moves', 'Moves'], ['types', 'Types'], ['items', 'Items'], ['tilesets', 'Tilesets'], ['audio', 'Music & sounds'], ['menus', 'Menus & screens'], ['features', 'Features'], ['plants', 'Plants'], ['recipes', 'Recipes'], ['rocks', 'Rocks'], ['foraging', 'Foraging'], ['cooking', 'Cooking'], ['worldmap', 'World map'], ['system', 'System'], ['credits', 'Credits']],
     // tab: open straight to that tab (from the Database menu). If the Database is already open, just switch tab.
     open(tab) {
       if (tab && DB.TABS.some(t => t[0] === tab)) DB.tab = tab;
@@ -27,7 +27,7 @@
       const body = clear(DB.root);
       const tabs = DB.TABS;
       const tabEl = h('div', { class: 'db-tabs' }, tabs.map(([k, n]) => h('div', { class: 'db-tab' + (DB.tab === k ? ' sel' : ''), onclick: () => { DB.tab = k; DB.draw(); } }, n)));
-      const layout = h('div', { class: 'db' + (DB.tab === 'types' || DB.tab === 'system' || DB.tab === 'credits' || DB.tab === 'audio' || DB.tab === 'menus' || DB.tab === 'worldmap' ? ' wide' : '') }, tabEl);
+      const layout = h('div', { class: 'db' + (DB.tab === 'types' || DB.tab === 'system' || DB.tab === 'credits' || DB.tab === 'audio' || DB.tab === 'menus' || DB.tab === 'worldmap' || DB.tab === 'features' ? ' wide' : '') }, tabEl);
       body.appendChild(layout);
       DB['tab_' + DB.tab](layout);
     },
@@ -256,7 +256,7 @@
     // Copy the library's furniture or clothes into the project and make an item for each.
     async addFromLibrary(kind) {
       const P = App.proj, lib = await window.api.libraryList();
-      const want = kind === 'decoration' ? lib.items.filter(i => i.kind === 'decorations') : lib.items.filter(i => i.kind === 'characters' && /^characters\/(outfit|wear)-/.test(i.key));
+      const want = kind === 'decoration' ? lib.items.filter(i => i.kind === 'decorations' && !/^decorations\/crop-/.test(i.key)) : lib.items.filter(i => i.kind === 'characters' && /^characters\/(outfit|wear)-/.test(i.key));
       if (!want.length) return UI.toast('The asset library has none of these. Click Restore missing files in the Asset Library window.');
       const r = await window.api.libraryAdd(P.path, want.map(i => i.key), false, P.tilesets.map(t => t.id));
       P.credits = Object.assign(P.credits || {}, r.credits || {});
@@ -299,6 +299,29 @@
             if (it.kind === 'evolution') r.push(h('div', { class: 'muted' }, 'Set the item on the monster\'s Evolution section (method: when an item is used).'));
             if (it.kind === 'decoration') { DB.decorationFields(kindBox, it); return; }
             if (it.kind === 'clothing') { DB.clothingFields(kindBox, it); return; }
+            if (it.kind === 'gear') {
+              it.gear = Object.assign({ slot: 'weapon', bonus: {} }, it.gear || {});
+              kindBox.append(row(field('Slot', it.gear, 'slot', { type: 'select', options: MF.Fighter.SLOTS, width: '200px' })),
+                h('div', { class: 'pf-stats' }, MF.Fighter.STATS.map(k => field(MF.Fighter.STAT_NAMES[k] + ' +', it.gear.bonus, k, { type: 'number', min: -99, max: 999 }))),
+                h('p', { class: 'muted' }, 'Gear raises the player\'s stats while it\'s equipped (The player fights, in Database → Features). Players equip it from Equipment in the menu, or by using it from the bag. One piece per slot. Use a minus number to lower a stat.'));
+              return;
+            }
+            if (it.kind === 'seed') {
+              const plants = MF.Farming.withDefaults(P.system.farming).plants;
+              r.push(field('Grows into', it, 'seedPlant', { type: 'select', options: [['', '(choose a plant)']].concat(plants.map(p => [p.id, p.name])) }));
+              kindBox.appendChild(row(...r));
+              kindBox.appendChild(h('p', { class: 'muted' }, plants.length ? 'Players hold the seeds (choose them in the bag), face dug ground and press the action button to plant them. Plants are set up in Database → Plants.' : 'Make the plant first in Database → Plants (turn Farming on in Database → Features).'));
+              return;
+            }
+            if (it.kind === 'farmtool') {
+              if (!it.farmTool) it.farmTool = 'hoe';
+              r.push(field('Tool', it, 'farmTool', { type: 'select', options: MF.Farming.TOOLS, onChange: drawKind }));
+              if (it.farmTool === 'pickaxe') r.push(field('Strength (rocks with a higher hardness need a stronger pickaxe)', it, 'toolPower', { type: 'number', min: 1, max: 9, width: '260px' }));
+              kindBox.append(row(...r), UI.assetPicker('Icon (shown while the player holds it)', it, 'icon', 'pictures'),
+                h('p', { class: 'muted' }, 'Players hold a tool by choosing it in the bag, then face the ground and press the action button. Choosing it again puts it away.'));
+              return;
+            }
+            if (it.kind === 'material') { r.push(field('Used for', it, 'use', { type: 'select', options: MF.Mining.USES })); kindBox.append(row(...r), h('p', { class: 'muted' }, 'Produce, resources and materials: crops, ore and anything else to sell in shops or use in crafting. Crafting only: shops won\'t buy it. Selling only: it can\'t be put together at a crafting station.')); return; }
             kindBox.appendChild(row(...r));
           };
           drawKind();
@@ -319,7 +342,7 @@
       DB.listTab(layout, {
         items: () => P.tilesets,
         label: t => t.name,
-        make: () => ({ id: UI.slug('tileset', P.tilesets.map(t => t.id)), name: 'New Tileset', image: '', tileSize: 16, flags: [] }),
+        make: () => ({ id: UI.slug('tileset', P.tilesets.map(t => t.id)), name: 'New Tileset', image: '', tileSize: App.pixelSize(), flags: [] }),
         refs: t => Object.values(P.maps).filter(m => m.tilesetId === t.id).length,
         form: (f, t, relist) => {
           let mode = DB.tileMode || 'pass';
@@ -434,7 +457,8 @@
         section('Following monster', field('The first monster in the party walks behind the player', S.follower, 'enabled', { type: 'checkbox' }),
           field('The player can talk to it (face it and press the action button)', S.follower, 'talk', { type: 'checkbox' }),
           h('p', { class: 'muted' }, 'Give a monster a walking sprite in Monsters → Sprites to use a proper walking animation; otherwise its front picture hops along behind the player.')),
-        DB.optionalFeatures(S));
+        section('Optional features', h('p', { class: 'muted', style: { marginTop: 0 } }, 'Decorating, the Wardrobe and the Character creator are turned on and set up in the Features tab.'),
+          h('button', { class: 'small', onclick: () => { DB.tab = 'features'; Features.page = null; DB.draw(); } }, 'Open Features')));
     },
     // An on/off list of menu entries with editable names and ▲▼ to reorder.
     entryList(list, note) {
@@ -616,26 +640,30 @@
       return section('Bag pockets', box);
     },
 
-    optionalFeatures(S) {
+    // Settings shown under Decorating and Wardrobe in Database → Features (features.js).
+    decoratingDetail(S) {
       const P = App.proj;
-      const decorItems = P.items.filter(i => i.kind === 'decoration'), clothes = P.items.filter(i => i.kind === 'clothing');
-      const homes = Object.values(P.maps).filter(m => m.decoratable);
+      const decorItems = P.items.filter(i => i.kind === 'decoration'), homes = Object.values(P.maps).filter(m => m.decoratable);
+      return h('div', null,
+        h('p', { class: 'muted' }, decorItems.length + ' decoration item' + (decorItems.length === 1 ? '' : 's') + ' · ' + (homes.length ? 'players can decorate: ' + homes.map(m => m.name).join(', ') : 'no map is marked for decorating yet: tick “Players can decorate this map” in a map\'s properties')),
+        h('p', { class: 'muted' }, 'In the game, Decorate appears in the menu on those maps (rename or reorder it in Menus & screens → In-game menu). Players place items from the bag, then face an item and press the action button to turn it, move it or put it away.'),
+        h('button', { class: 'small', onclick: () => DB.addFromLibrary('decoration') }, 'Add the library\'s furniture as items'));
+    },
+    wardrobeDetail(S) {
+      const P = App.proj, clothes = P.items.filter(i => i.kind === 'clothing');
       const slotOpts = slot => [['', slot === 'outfit' ? 'Usual clothes (the player sprite)' : 'None']].concat(clothes.filter(c => (c.wear || {}).slot === slot).map(c => [c.id, c.name]));
       S.wardrobe.start = S.wardrobe.start || {};
-      return section('Optional features for players',
-        h('div', { class: 'feature-box' },
-          field('Decorating: players buy furniture and place it in their home, turning it to face any way', S.decorating, 'enabled', { type: 'checkbox', onChange: () => DB.draw() }),
-          S.decorating.enabled ? h('div', { class: 'feature-detail' },
-            h('p', { class: 'muted' }, decorItems.length + ' decoration item' + (decorItems.length === 1 ? '' : 's') + ' · ' + (homes.length ? 'players can decorate: ' + homes.map(m => m.name).join(', ') : 'no map is marked for decorating yet: tick “Players can decorate this map” in a map\'s properties')),
-            h('p', { class: 'muted' }, 'In the game, Decorate appears in the menu on those maps (rename or reorder it in the in-game menu list above). Players place items from the bag, then face an item and press the action button to turn it, move it or put it away. Placed items are saved with the game.'),
-            h('button', { class: 'small', onclick: () => DB.addFromLibrary('decoration') }, 'Add the library\'s furniture as items')) : null),
-        h('div', { class: 'feature-box' },
-          field('Wardrobe: players change the player character\'s clothes', S.wardrobe, 'enabled', { type: 'checkbox', onChange: () => DB.draw() }),
-          S.wardrobe.enabled ? h('div', { class: 'feature-detail' },
-            h('p', { class: 'muted' }, clothes.length + ' clothing item' + (clothes.length === 1 ? '' : 's') + '. Players choose what to wear from Wardrobe in the menu, or by using clothes from the bag. Only clothes in the bag can be worn.'),
-            h('div', { class: 'slot-grid' }, Home_SLOTS.map(([s, label]) => field('Starts wearing: ' + label, S.wardrobe.start, s, { type: 'select', options: slotOpts(s) }))),
-            h('button', { class: 'small', onclick: () => DB.addFromLibrary('clothing') }, 'Add the library\'s clothes as items')) : null));
+      return h('div', null,
+        h('p', { class: 'muted' }, clothes.length + ' clothing item' + (clothes.length === 1 ? '' : 's') + '. Players choose what to wear from Wardrobe in the menu, or by using clothes from the bag. Only clothes in the bag can be worn.' + (S.creator && S.creator.enabled ? ' With the Character creator on, tops, bottoms, hats and extras are drawn over the player\'s own look; a whole outfit replaces it.' : '')),
+        h('div', { class: 'slot-grid' }, Home_SLOTS.map(([s, label]) => field('Starts wearing: ' + label, S.wardrobe.start, s, { type: 'select', options: slotOpts(s) }))),
+        h('button', { class: 'small', onclick: () => DB.addFromLibrary('clothing') }, 'Add the library\'s clothes as items'));
     },
+    tab_features(layout) { Features.tab(layout); },
+    tab_plants(layout) { Features.plantsTab(layout); },
+    tab_recipes(layout) { Features.recipesTab(layout); },
+    tab_cooking(layout) { Features.recipesTab(layout, 'cooking'); },
+    tab_rocks(layout) { Features.rocksTab(layout); },
+    tab_foraging(layout) { Features.foragingTab(layout); },
 
     /* ---------------- Music & sounds ---------------- */
     async tab_audio(layout) {
@@ -865,6 +893,8 @@
 
       f.append(h('h2', null, 'System'), h('div', { class: 'id-line' }, 'Game-wide settings.'),
         section('Game', row(field('Title', S, 'title'), field('Currency name', S, 'currency'), field('Starting money', S, 'startMoney', { type: 'number', min: 0 })),
+          h('div', { class: 'px-info' }, h('span', { class: 'px-badge' }, App.pixelSize() + '×' + App.pixelSize() + ' px'),
+            h('span', { class: 'muted' }, ' Pixel size: each map square is ' + App.pixelSize() + ' × ' + App.pixelSize() + ' pixels. It was chosen when the project was made and stays the same. The screen shows the same number of squares at any pixel size.')),
           row(field('Screen width (px)', S.screen, 'width', { type: 'number', min: 160 }), field('Screen height (px)', S.screen, 'height', { type: 'number', min: 120 }), field('Window scale', S.screen, 'scale', { type: 'number', min: 1, max: 6, help: 'The game renders at width×height and is scaled up by this factor. For 16px tiles, 320×240 at ×2 is a classic handheld look.' }))),
         section('Player', row(field('Default name', S.player, 'name'), field('Walk speed (1–8)', S.player, 'moveSpeed', { type: 'number', min: 1, max: 8 })),
           UI.assetPicker('Player sprite (3×4 character sheet)', S.player, 'sprite', 'characters', { preview: 'charFrame' })),

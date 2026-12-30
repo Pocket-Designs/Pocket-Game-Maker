@@ -196,16 +196,31 @@
     wearOn(G) { return !!(G.cfg.wardrobe && G.cfg.wardrobe.enabled); },
     clothing(G, id) { const it = G.db.item(id); return it && it.kind === 'clothing' && it.wear && it.wear.sheet ? it : null; },
     owned(G, slot) { return Object.keys(G.state.bag).filter(id => G.state.bag[id] > 0 && Home.clothing(G, id) && (Home.clothing(G, id).wear.slot || 'outfit') === slot); },
-    // The player's sprite sheet with the chosen clothes, or null to draw the normal sprite.
-    sheetFor(G, wear, cacheIt) {
-      if (!Home.wearOn(G) || !wear) return null;
-      const base = (Home.clothing(G, wear.outfit) || { wear: {} }).wear.sheet || (G.db.system.player || {}).sprite;
-      const layers = OVERLAY_ORDER.map(s => Home.clothing(G, wear[s])).filter(Boolean).map(it => it.wear.sheet);
-      if (!layers.length && !Home.clothing(G, wear.outfit)) return null;
-      const key = [base].concat(layers).join('|');
+    /* ================= character creator (src/shared/creator.js, creator.js) ================= */
+    creatorOn(G) { return !!(G.cfg.creator && G.cfg.creator.enabled); },
+    // The player's look from the character creator, as a sheet, or null (not on, or still loading).
+    lookSheet(G, look) {
+      if (!Home.creatorOn(G) || !look) return null;
+      const cfg = G.cfg.creator, key = 'look:' + MF.Creator.key(cfg, look);
       Home.cache = Home.cache || {};
       if (Home.cache[key]) return Home.cache[key];
-      const imgs = [base].concat(layers).map(r => G.img(r));
+      const cv = MF.Creator.compose(cfg, look, r => G.img(r));
+      if (cv) Home.cache[key] = cv;
+      return cv;
+    },
+    // The player's sprite sheet with the chosen look and clothes, or null to draw the normal sprite.
+    sheetFor(G, wear, cacheIt, look) {
+      const lookSheet = Home.lookSheet(G, look !== undefined ? look : G.state && G.state.look);
+      if (!Home.wearOn(G) || !wear) return lookSheet;
+      const outfit = Home.clothing(G, wear.outfit);
+      const base = outfit ? outfit.wear.sheet : lookSheet ? null : (G.db.system.player || {}).sprite;
+      const layers = OVERLAY_ORDER.map(s => Home.clothing(G, wear[s])).filter(Boolean).map(it => it.wear.sheet);
+      if (!layers.length && !outfit) return lookSheet;
+      const key = (base || 'look:' + MF.Creator.key(G.cfg.creator, G.state.look)) + '|' + layers.join('|');
+      Home.cache = Home.cache || {};
+      if (Home.cache[key]) return Home.cache[key];
+      const baseImg = base ? G.img(base) : lookSheet;
+      const imgs = [baseImg].concat(layers.map(r => G.img(r)));
       if (imgs.some(i => !i)) return null; // still loading
       const cv = document.createElement('canvas'); cv.width = imgs[0].width; cv.height = imgs[0].height;
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;

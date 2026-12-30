@@ -58,11 +58,11 @@
       const P = App.proj;
       const fresh = rels.filter(rel => !P.tilesets.some(t => t.image === rel));
       if (!fresh.length) return;
-      const o = { add: true, tileSize: 16 };
+      const o = { add: true, tileSize: App.pixelSize() };
       const body = h('div', null,
         h('p', null, 'Add ' + (fresh.length === 1 ? 'this image' : 'these ' + fresh.length + ' images') + ' to Database → Tilesets so you can paint maps with ' + (fresh.length === 1 ? 'it' : 'them') + '?'),
         h('ul', { class: 'muted' }, fresh.map(r => h('li', null, r.split('/').pop()))),
-        UI.field('Tile size (pixels)', o, 'tileSize', { type: 'select', number: true, options: [[16, '16 × 16'], [24, '24 × 24'], [32, '32 × 32'], [48, '48 × 48']] }));
+        UI.field('Tile size (pixels)', o, 'tileSize', { type: 'select', number: true, options: [[8, '8 × 8'], [16, '16 × 16'], [24, '24 × 24'], [32, '32 × 32'], [48, '48 × 48'], [64, '64 × 64']].map(([v, t]) => [v, t + (v === App.pixelSize() ? ' (this project)' : '')]) }));
       App._suppressDirty = true;
       const ok = await UI.modal({ title: 'Add as tilesets?', size: 'small', body, buttons: [{ label: 'Not now', value: false }, { label: 'Add to Database', primary: true, value: true }] });
       App._suppressDirty = false;

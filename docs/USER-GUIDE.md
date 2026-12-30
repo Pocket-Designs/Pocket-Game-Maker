@@ -1,6 +1,6 @@
 # Pocket-Game-Maker User Guide
 
-Version 0.9.17 · 28 December 2026 · Pocket-Designs
+Version 0.9.29 · 29 December 2026 · Pocket-Designs
 
 Pocket-Game-Maker is a desktop editor for making monster-taming and monster-catching RPGs: you paint maps, place people and events, fill a database of monsters, moves and items, then press **Playtest** to play the game in its own window. This guide walks through every part of the editor and the game it produces.
 
@@ -10,7 +10,7 @@ Pocket-Game-Maker was called MonsterForge before version 0.8.1. Projects made wi
 
 ### Installing
 
-1. Double-click **Pocket-Game-Maker-Setup-0.9.17.exe**.
+1. Double-click **Pocket-Game-Maker-Setup-0.9.29.exe**.
    - If you received Pocket-Game-Maker as several files ending in `.bin` plus **Join-Pocket-Game-Maker-Setup.bat**, put them all in one folder and double-click the `.bat` file instead. It puts the installer back together and starts it.
 2. If Windows says it **protected your PC**, click **More info**, then **Run anyway**. This appears because the installer isn't digitally signed.
 3. Choose where to install Pocket-Game-Maker, or keep the suggested folder, and click **Install**.
@@ -37,7 +37,24 @@ When no project is open you see three things:
 3. Choose what to start from:
    - **Sample project**: two maps, 10 monsters, 17 moves, 10 items, three starter choices, a singles trainer, a doubles trainer and wild encounters. Best for learning.
    - **Blank project**: keeps the types, items, starter tileset and character sprites, but has no monsters, moves or events and one empty 20×15 map.
-4. Click **Choose folder & create** and pick a parent folder, such as `Documents\Games`. Pocket-Game-Maker makes a new folder inside it named after your title.
+4. Choose a **Pixel size**: how many pixels wide each map square's art is (see below). New projects start at **32 × 32**.
+5. Click **Choose folder & create** and pick a parent folder, such as `Documents\Games`. Pocket-Game-Maker makes a new folder inside it named after your title.
+
+![The New project window with the Pixel size choices 8 × 8, 16 × 16, 32 × 32, 48 × 48 and 64 × 64](images/user-guide/36-new-project-with-pixel-size-choices.png)
+
+**Pixel size** decides how detailed your art is. Each map square is drawn from a square of 8, 16, 32, 48 or 64 pixels:
+
+| Pixel size | What it looks like |
+| --- | --- |
+| 8 × 8 | Tiny, chunky retro art, like the earliest handheld games. |
+| 16 × 16 | The classic handheld look. The built-in art is drawn at this size. |
+| 32 × 32 | More detail in every square. This is the default for new projects. |
+| 48 × 48 | Even more detail: three times the built-in art. |
+| 64 × 64 | Lots of detail, and big picture files. |
+
+The game shows the same number of squares on screen at every pixel size, so a map looks the same size; only the detail changes. Menus, text, monster pictures and battles stay the same. The built-in tilesets, characters and furniture are resized to match: 32, 48 and 64 are exact enlargements of the 16-pixel art, and 8 is a careful shrink, so you can swap in your own art at that size later. The pixel editor's new-picture sizes, new tilesets and the asset library all follow the project's pixel size.
+
+You choose the pixel size once, when you make the project, and it can't be changed later. The project's size is shown next to the icon at the top left (for example **32×32 px**), in the status bar and in Database → System. Projects made before version 0.9.19 are 16 × 16.
 
 The folder must not already exist with files in it. Leave Include the free asset library ticked to copy every library tileset, character, monster and background into the new project (section 7).
 
@@ -72,13 +89,13 @@ The editor has five areas: a toolbar across the top, the tileset and map list on
 
 | Area | Where | What it's for |
 | --- | --- | --- |
-| Toolbar | Top | Project buttons (New, Open, Save), **↶ Undo** and **↷ Redo**, the **Map / Events / Height** mode switch, painting tools, the layer you are painting on, Auto layer, Dim other layers, Passability and Grid toggles, zoom, Assets (the free asset library), Import (your own files), **? Help** (tips and this guide), **Title & Credits**, **Scenes**, Export, **Database** and **▶ Playtest**. |
+| Toolbar | Top | Two rows. **First row**, left to right: the Pocket-Game-Maker icon (the app and project names are in the window's title bar) and the project's **pixel size** badge, such as **32×32 px**; the **file buttons** New, Open, Save, Import (your own files) and Export; **↶ Undo**, **↷ Redo** and **? Help** (tips and this guide); the **Map / Events / Height** mode switch; the painting tools; the layer you are painting on, Auto layer and Dim other layers; the Passability, Grid and Rulers tick boxes and zoom. **Second row**: Draw (the pixel editor), **Title & Credits**, **Scenes**, Assets (the free asset library), **Database** and **▶ Playtest**. On a narrow window the toolbar wraps onto more rows. |
 | Tileset palette | Left, top | The tiles of the current map's tileset. Click one to paint with it, or drag across several to paint a block of tiles. |
 | Layers panel | Left, middle | The map's layers, top layer first. Click one to paint on it; use the eye and padlock to hide or lock it; add, reorder, delete and change layer settings with the buttons underneath (section 3). |
 | Maps list | Left, bottom | Every map in the project with its size. The start map has a ★. Click to open a map; drag a map up or down to change the order; right-click to rename, duplicate, move or delete it. － deletes the selected map and **＋** adds a new map. |
-| Map canvas | Centre | The map you are editing. Hold `Ctrl` and scroll the mouse wheel to zoom. |
+| Map canvas | Centre | The map you are editing. Hold `Ctrl` and scroll the mouse wheel to zoom (50% to 400%). The zoom starts so a square looks the same size whatever the pixel size: 100% for 32 × 32 projects, 200% for 16 × 16, 67% for 48 × 48 and 50% for 64 × 64. |
 | Inspector | Right | In Map mode: the map's properties (name, size, tileset, battle background), its music, its map edges and its wild-encounter table. In Events mode with an event selected: that event's name, position and a summary of each page. |
-| Status bar | Bottom | The tile under the mouse (X, Y, layer, tile number, passable or blocked, encounters, event name), whether you have unsaved changes, and the Autosave setting (click it to change it). |
+| Status bar | Bottom | The tile under the mouse (X, Y, layer, tile number, passable or blocked, encounters, event name), the project's pixel size, whether you have unsaved changes, and the Autosave setting (click it to change it). |
 
 The light-blue square marked **S** on the map is where the player starts a new game.
 
@@ -509,7 +526,7 @@ In the sample, arriving at Lakeside for the first time pans the camera over the 
 
 The Database (`F9`, the **Database** button, or the **Database** menu in the menu bar) holds everything that isn't a map: monsters, moves, types, items, tilesets and game-wide settings. Changes apply as you type; click **Done** to close it.
 
-The **Database** menu in the menu bar lists every tab (Monsters, Moves, Types, Items, Tilesets, Music & sounds, Menus & screens, World map, System and Credits), so you can open the one you want directly. Each has a shortcut: `Ctrl+Shift+1` for Monsters through `Ctrl+Shift+9` for Credits (World map has no shortcut). If the Database is already open, the menu switches tab.
+The **Database** menu in the menu bar lists every tab (Monsters, Moves, Types, Items, Tilesets, Music & sounds, Menus & screens, Features, Plants, Recipes, Rocks, Foraging, Cooking, World map, System and Credits), so you can open the one you want directly. Each has a shortcut: `Ctrl+Shift+1` for Monsters through `Ctrl+Shift+9` for Credits (World map has no shortcut). If the Database is already open, the menu switches tab.
 
 Most tabs have a list on the left with a **Filter** box, **+ New**, **Duplicate** and **Delete**. Deleting something other parts of the game use, such as a move in a learnset, warns you first. You can rename anything at any time; maps and events that use it keep working.
 
@@ -609,6 +626,7 @@ This tab sets the screens your players see outside the map: the start menu, the 
 | Bag shortcuts | Screens that appear at the top of the bag: Storage, the DB, Monsters or Save. For example, tick Storage here and untick it in the in-game menu so storage can only be reached from the bag. |
 | Words used in the game | The short and full names for the monster database (**DB** and **Database** by default) and for move energy (**EP** and **Energy Points**). Change them to suit your game. |
 | Following monster | Make the first monster in the party walk behind the player, and choose whether the player can talk to it. |
+| Optional features | A shortcut to **Database → Features**, where the character creator, decorating and the Wardrobe are turned on and set up (section 10). |
 
 For the credits and licence files, click **Import .txt / .md…** to bring in a file you already have, or **Write one…** to type it here; it's saved in the project's `assets/text` folder. A line starting with `#` becomes a heading and a line starting with `-` a bullet point. The box underneath shows the start of the file.
 
@@ -616,7 +634,7 @@ For the credits and licence files, click **Import .txt / .md…** to bring in a 
 
 | Section | Settings |
 | --- | --- |
-| Game | Title, currency name, starting money, and screen size. The game draws at **width × height** and is enlarged by **Window scale**; 320×240 at ×2 suits 16 px tiles. |
+| Game | Title, currency name, starting money, and screen size. The game draws at **width × height** and is enlarged by **Window scale**; 320×240 shows 20 × 15 squares at any pixel size. Underneath is the project's **pixel size** (set when the project was made). |
 | Player | Default name, walk speed (1–8) and sprite. |
 | Start position | The map, X, Y and facing for a new game. Quicker: in Events mode, right-click a square → Set player start here. |
 | Blackout | Where the player wakes up, and the message shown, when all their monsters faint. |
@@ -785,14 +803,18 @@ There are two kinds of file:
 | --- | --- | --- |
 | `tileset-16px-template.png` | 128 × 128 | A tileset with 16-pixel squares, 8 across. Plain tiles at the top, an animated tile in green, four autotile blocks in blue. Add rows as you need them. |
 | `tileset-32px-template.png` | 256 × 256 | The same with 32-pixel squares. |
+| `tileset-48px-template.png` | 384 × 384 | The same with 48-pixel squares. |
+| `tileset-64px-template.png` | 512 × 512 | The same with 64-pixel squares. |
 | `autotile-16px-template.png` | 32 × 48 | One autotile block (water, paths, cliffs, fences): the top-left square is the one you paint with, the top-right holds the inside corners, and the lower 2 × 2 is one patch with its edges and corners. Same layout as RPG Maker's A2 autotiles. |
 | `autotile-animated-16px-template.png` | 128 × 48 | An animated autotile: up to four blocks side by side, one per frame. |
 | `character-16px-template.png` | 48 × 64 | People, objects and walking monsters: 3 frames across (step, standing, step) and 4 rows (facing down, left, right, up). The orange line is where the feet go. |
 | `character-16x24px-template.png` | 48 × 96 | Taller characters (16 × 24 frames). They stand on their square and grow upwards. |
-| `character-32px-template.png` | 96 × 128 | Big characters (32 × 32 frames). |
+| `character-32px-template.png` | 96 × 128 | Characters for 32 × 32 projects (32 × 32 frames). |
+| `character-48px-template.png` | 144 × 192 | Characters for 48 × 48 projects (48 × 48 frames). |
+| `character-64px-template.png` | 192 × 256 | Characters for 64 × 64 projects (64 × 64 frames). |
 | `monster-64px-template.png` | 64 × 64 | A monster's front or back battle picture. Stand it on the orange line, centred. |
 | `monster-96px-template.png` | 96 × 96 | The same with more detail. |
-| `decoration-1x1` to `3x2-template.png` | 16 px a square | Furniture for Decorating, drawn facing down (as seen from the front of the room). A 2 × 1 table is 32 × 16. |
+| `decoration-1x1` to `3x2-template.png` | 16 px a square (use your project's pixel size) | Furniture for Decorating, drawn facing down (as seen from the front of the room). A 2 × 1 table is 32 × 16. |
 | `clothing-overlay-16px-template.png` | 48 × 64 | Clothes for the Wardrobe, with the hero shown faintly so the clothes line up. Draw only the clothes. |
 | `battleback-320x240-template.png` | 320 × 240 | A battle background, showing where each side's monster stands and the message box at the bottom. |
 | `screen-320x240-template.png` | 320 × 240 | Title screens and cut-scene pictures. |
@@ -811,7 +833,7 @@ The Art Templates folder also has guides for monster pictures, furniture, clothe
 
 ### The pixel editor
 
-You can also draw and edit pictures without leaving Pocket-Game-Maker. Click **Draw** in the toolbar (or **Tools → Pixel Editor: New Picture…**, `Ctrl+Shift+N`), choose what you are drawing and give it a name. The picture starts at the right size, with its grid and the matching art template underneath as a guide.
+You can also draw and edit pictures without leaving Pocket-Game-Maker. Click **Draw** in the toolbar (or **Tools → Pixel Editor: New Picture…**, `Ctrl+Shift+N`), choose what you are drawing and give it a name. Tilesets, characters and furniture are offered at your project's pixel size (for example 32-pixel squares in a 32 × 32 project). The picture starts at the right size, with its grid and the matching art template underneath as a guide.
 
 To change a picture that is already in the project:
 
@@ -1130,15 +1152,263 @@ Pulling the lever turns page 2 on, so the boulder vanishes. Example: the lever a
 
 Add a **Cut scene** quick event and choose when it starts. Under **The scene**, keep **Built from your game** and add steps: for example **🎥 Camera** to pan to something interesting, **💬 Text**, a **❗ Bubble** over the player, then **🎥 Camera** again with *Back to the player*. Click **▶ Preview** to watch it. For a movie instead, choose **A movie file** and pick one. Example: arriving at Lakeside, or the TV in Your Room.
 
-## 10. Decorating and the Wardrobe
+## 10. Features: the character creator, farming, crafting, mining, foraging, cooking, the player fighting, decorating and the Wardrobe
 
-Two optional features let players make the game their own: they can decorate their home with furniture they buy, and change the player character's clothes. Both are off until you turn them on in **Database → Menus & screens → Optional features for players**. The sample game has both on: go through the door of the house in the bottom-left corner of Starter Town.
+Features are extra game systems you can add to your game. Each one is off until you turn it on in **Database → Features**, where every feature has its own icon and an **On / Off** switch. When a feature is on, its settings appear under it.
 
-![The sample's Your Room. Top left: placing a bed, with the green outline showing it fits. Top right: facing the plant and pressing Z to turn, move or put it away. Bottom left: the Wardrobe with a blue cap chosen. Bottom right: the player in a new outfit and cap.](images/user-guide/26-the-sample-s-your-room-top-left-placing.png)
+![Database → Features: the Character creator, Decorating and Wardrobe, each with its icon and On / Off switch](images/user-guide/37-database-features-with-on-off-switches.png)
+
+| Feature | What players can do |
+| --- | --- |
+| Character creator | Type their name and choose their skin colour, hair style and colour, and clothes. |
+| Farming | Dig the ground, plant seeds, water them each day and harvest the crops, over game days and seasons. |
+| Crafting | Make things at a workbench from recipes: by default, two things put together make something else. |
+| Mining | Break rocks with a pickaxe to get resources for crafting or selling, and sometimes special items. |
+| Foraging | Pick berries, mushrooms and herbs from spots on the map; they grow back, and some give rare or special items. |
+| Cooking | Cook dishes at a cooking pot from recipes, combining shop supplies, foraged things and crops. |
+| The player fights | Before they have a monster, the player fights wild monsters themselves. |
+| Decorating | Buy furniture and place it in their home, turning it to face any way. |
+| Wardrobe | Change the player character's clothes, using clothing items from the bag. |
+
+### Setting up the character creator
+
+1. In **Database → Features**, turn **Character creator** on. If the project doesn't have the creator's pictures yet (a body, five hair styles, four tops and three bottoms), they are copied in from the asset library.
+2. Click **Set up the character creator…**.
+3. Untick anything you don't want players to choose from, and add your own.
+4. Click **← All features** to go back.
+
+![The character creator's set-up page: when it opens, the body, the skin colours with tick boxes, and the hair styles, with a preview of the player facing four ways](images/user-guide/38-character-creator-set-up-page.png)
+
+| Setting | What it does |
+| --- | --- |
+| Open the character creator when a new game starts | Players make their character straight after the new-game scenes. Untick it to open the creator only from events. |
+| Players can choose no hair | Adds **None** to the hair styles. |
+| Players type their name | Adds a **Name** row at the top of the creator. The name starts as the Default name in System → Player. |
+| Longest name | The most letters a name can have (1 to 16, 10 to start with). |
+| Body | The character sheet the look is built on. Its skin is drawn in shades of grey. |
+| Skin colours | The eight basic skin colours, all offered to start with. Tick as few or as many as you like. Click a swatch to change its colour, type a new name, **×** to remove it, **+ Add a colour** for your own. **Reset to the basic colours** puts the list back. |
+| Hair styles, Tops, Bottoms | Pictures players choose from. Tick the ones to offer, rename them, use **Import…** to upload your own picture or **New…** to draw one, **▲** to move one up, **×** to remove it from the list. |
+| Hair colours | Twelve colours; the first eight are offered to start with. |
+| Clothes colours | Ten colours for tops and bottoms. |
+
+The preview on the right shows the player facing down, left, right and up. Click **🎲 Try another look** to see a different mix of the ticked choices.
+
+**Drawing your own hair and clothes.** Use the same layout as a character: 3 frames across (step, standing, step) and 4 rows (facing down, left, right, up), at the project's pixel size, transparent except for the hair or clothing. Anything drawn in **shades of grey** takes the colour the player picks: mid-grey (200, 200, 200) becomes exactly that colour, lighter greys become highlights and darker greys shadows. Pure white, black and every other colour stay as they are, so outlines, eyes and printed patterns keep their own colours. A picture with no greys is used as it is, and players aren't asked to pick a colour for it.
+
+**In the game**, the creator shows a turning preview with a row for each choice. On the **Name** row, press the action button (or click it) to open the name screen: players type their name on the keyboard, or pick letters with the arrow keys, a controller, the on-screen buttons or the mouse (**abc** switches to small letters, **⌫** deletes). The first letter typed replaces the starting name, and Enter or **OK** finishes. Monsters the player already has take the new name as their trainer's name. Use ↑ ↓ to pick a row and ← → to change it, or click a swatch. **Done** (or Esc) finishes. A new game starts with the first ticked choice of each, and the look is saved with the game. To let players change their look later, open the creator from an event with **Open a screen → Character creator**, for example on a mirror. With the Wardrobe on as well, tops, bottoms, hats and extras from the bag are drawn over the player's look, and a whole outfit replaces it.
+
+![The character creator in the game: name, skin, hair, hair colour, top, top colour, bottoms and bottoms colour, with a turning preview](images/user-guide/39-character-creator-in-the-game.png)
+
+### Setting up farming
+
+1. In **Database → Features**, turn **Farming** on.
+2. Click **Add the starter farming set**. It adds a **Hoe**, **Watering Can** and **Scythe**, four plants (Turnip, Carrot, Tomato and Pumpkin) with their pictures, seeds to plant them and the crops they give. Clicking it again adds anything that's missing, without making copies.
+3. Open the map players farm on and tick **Players can farm on this map** in its properties. Players can dig any walkable square on that map that has no event or furniture on it.
+4. Give the tools to the player with an event (for example from a farmer), and sell the seeds in a shop. Crops sell in shops too.
+5. To let players sleep to the next day, add the event command **Next day** to a bed.
+
+![Database → Features with Farming on: the starter set button, the length of a day and a season, and the season names](images/user-guide/42-features-farming-settings.png)
+
+| Farming setting | What it does |
+| --- | --- |
+| Minutes of play in one game day | How long a day lasts while playing. **0** means days only change with the **Next day** command (sleeping). |
+| Days in a season | How many days each season lasts before the next one starts. |
+| Season 1 to 4 | The seasons' names (Spring, Summer, Autumn and Winter to start with). |
+
+**Plants** are set up in **Database → Plants**:
+
+![Database → Plants: a tomato with its seeds, harvest, seasons, watering and dying settings, and its pictures for each stage](images/user-guide/40-database-plants-tab.png)
+
+| Plant setting | What it does |
+| --- | --- |
+| Days to grow fully | How many watered days it takes from seeds to fully grown. |
+| Days to grow again after a harvest | For plants like tomatoes that keep giving crops. **0** means the plant is used up when it's picked. |
+| Seeds | The item that plants it (an item of the kind **Seeds**). |
+| Harvest, How many | The item players get, and how many (a random number between the two). |
+| Seasons | The seasons it grows in. Tick none for all year round. Seeds can't be planted out of season. |
+| Needs watering each day to grow | Untick for plants that grow without water. |
+| Can die | A plant that can die withers when its season ends, or after the set number of days without water. |
+| Pictures | Seeds, Growth, Growth 2, Fully grown and Died, from `assets/decorations`. Each is one square at the project's pixel size; taller pictures stand up from their square, so the player walks behind them. |
+
+Items have three new kinds for farming: **Seeds** (choose the plant they grow into), **Tool for farming or mining** (hoe, watering can, scythe or pickaxe, with an icon shown while the player holds it) and **Material or produce**, for crops and other things to sell or use. They go into a **Farming** pocket in new projects' bags.
+
+**In the game**, players choose a tool or seeds in the bag to hold it; the bag closes and the item shows at the top left with the day and season. Then they face a square and press the action button:
+
+| Holding | What happens |
+| --- | --- |
+| Hoe | Digs the ground, or clears a dead plant. |
+| Seeds | Plants one in dug ground. |
+| Watering Can | Waters dug ground or a plant for today (the soil turns darker). |
+| Scythe | Harvests a fully grown plant, or clears a dead one. |
+| Nothing | Harvests a fully grown plant, or says how many days a plant has left and whether it needs water. |
+
+Choosing the held item in the bag again puts it away. Each night (when a day of play time has passed, or with **Next day**), every plant that was watered that day grows by a day. A plant that can die withers after two days without water (you can change this), or when its season ends. The day and season also show in the menu, and are saved with the game.
+
+![In the game: turnip seeds planted and watered, the turnip fully grown, and a plant that died without water](images/user-guide/41-farming-planted-grown-and-dead.png)
+
+### Setting up crafting
+
+1. In **Database → Features**, turn **Crafting** on.
+2. Click **Add the starter crafting set**. It adds four materials (Wood, Stone, Plant Fibre and Rope) and three recipes: **Rope** from 2 Plant Fibre, a capture ball from Wood + Stone, and a healing item from Plant Fibre + Rope. The last two make this project's own first capture ball and healing item. Clicking it again adds anything that's missing, without making copies.
+3. Put a workbench on a map: in **Events** mode, right-click a square → **Quick event: Crafting station**. It uses the workbench sprite (copied from the asset library if the project hasn't got it) and opens the crafting screen when the player uses it.
+4. Give players the materials: sell them in a shop, put them in chests, or (with Farming, and later Mining and Foraging) let them gather them.
+
+![Database → Features with Crafting on: the starter set button, putting two things together, and the crafting stations](images/user-guide/43-features-crafting-settings.png)
+
+| Crafting setting | What it does |
+| --- | --- |
+| Players can put any two things together to find recipes | Adds **✚ Put two things together…** to the crafting screen, so players can experiment and find recipes they don't know yet. |
+| Crafting stations | The kinds of station recipes are made at. Everything starts at the **Workbench**; add others, such as a Forge or a Sewing Table, and choose the station in each recipe and in each Crafting station event. Cooking has its own stations. |
+
+**Recipes** are set up in **Database → Recipes**:
+
+![Database → Recipes: a recipe made at the Workbench from Stone and Rope, making 3 Wood, that players have to find](images/user-guide/44-database-recipes-tab.png)
+
+| Recipe setting | What it does |
+| --- | --- |
+| Station | Where it's made. |
+| Ingredients | Two by default; **+ Add an ingredient** for more (up to six), **×** to remove one. The number is how many of each. |
+| Makes | The item it makes, and how many. |
+| Players know this recipe from the start | Untick it for a recipe players have to find, by putting its ingredients together, or learn from an event with the **Learn a recipe** command (a book or a teacher, say). |
+
+If two recipes at one station use the same ingredients, the Recipes tab warns you, because putting them together can only find one of them.
+
+**In the game**, using the workbench shows the recipes the player knows at that station. A ✓ shows the ones they have everything for, and the box at the bottom says what each needs and how many the player has. Choosing a recipe makes it once: the ingredients leave the bag and the result goes in. **✚ Put two things together…** asks for two things from the bag. If they make something here, it's made (when the player has enough) and the recipe is remembered; if not, nothing happens and nothing is used up. The event commands **Open crafting** and **Learn a recipe** are in the event editor too.
+
+![In the game: the workbench's recipes, and finding a new recipe by putting Stone and Rope together](images/user-guide/45-crafting-in-the-game.png)
+
+### Setting up mining
+
+1. In **Database → Features**, turn **Mining** on.
+2. Click **Add the starter mining set**. It adds a **Pickaxe**, four resources and three kinds of rock (with their sprites):
+
+| Starter rock | Swings to break | Gives | Comes back after |
+| --- | --- | --- | --- |
+| Stone Rock | 1 | 1–2 Stone, sometimes Copper Ore | 10 minutes of play |
+| Iron Rock | 2 | Stone, 1–2 Iron Ore, sometimes Copper Ore | 20 minutes |
+| Crystal Rock | 3 | A Crystal, and now and then this project's first evolution item | 60 minutes |
+
+3. Put rocks on a map: in **Events** mode, right-click a square → **Quick event: Mining rock**, and choose the kind of rock.
+4. Give the player the pickaxe with an event (or sell it in a shop).
+
+![Database → Features with Mining on: the starter set button and how mining works](images/user-guide/46-features-mining-settings.png)
+
+**Rocks** are set up in **Database → Rocks**:
+
+![Database → Rocks: the Iron Rock, its hardness, swings, how long it takes to come back, and the items it gives with their chances](images/user-guide/47-database-rocks-tab.png)
+
+| Rock setting | What it does |
+| --- | --- |
+| Hardness | The pickaxe strength it needs. The starter Pickaxe has strength 1; make a stronger pickaxe (Database → Items → Strength) for harder rocks. |
+| Swings to break it | How many times the player hits it. Each swing shows "Crack!" until it breaks. |
+| Comes back after | Minutes of play before a broken rock is back. **0** means it never comes back. |
+| Sprite | The rock's picture (a character sheet; the same picture in every frame is fine). |
+| What it gives | Items, each with a chance (100% = always) and an amount between **at least** and **at most**. Add special items, such as evolution items, with a low chance. |
+
+**Resources** are items of the kind **Material or produce**. Each one has **Used for**: *Crafting and selling*, *Crafting only* (shops won't buy it) or *Selling only* (it can't be put together at a crafting station). In the starter set, Stone is for crafting only, Copper and Iron Ore for both, and Crystal for selling only.
+
+**In the game**, the player needs a pickaxe in the bag (there's no need to hold it): they face a rock and press the action button. Without a pickaxe, or with one that isn't strong enough, a message says so. When the rock breaks, the player gets its items and the rock disappears until its time is up. Broken rocks are saved with the game.
+
+![In the game: breaking an Iron Rock gives Stone, Iron Ore and Copper Ore; the shop buys Iron Ore but not crafting-only Stone](images/user-guide/48-mining-in-the-game.png)
+
+### Setting up foraging
+
+1. In **Database → Features**, turn **Foraging** on.
+2. Click **Add the starter foraging set**. It adds five items (Red Berry, Blue Berry, Brown Mushroom, Glowing Mushroom and Wild Herb) and three kinds of spot, with their sprites:
+
+| Starter spot | Gives | Seasons | Grows back after | When picked |
+| --- | --- | --- | --- | --- |
+| Berry Bush | 2–3 Red Berries, sometimes a Blue Berry | Spring and summer | 15 minutes of play | Shows the bush without berries |
+| Mushroom Patch | 1–2 Brown Mushrooms, a 10% chance of a Glowing Mushroom, a 3% chance of this project's first evolution item | Autumn | 20 minutes | Disappears |
+| Wild Herbs | 1–2 Wild Herbs | All year | 10 minutes | Disappears |
+
+3. Put spots on a map: in **Events** mode, right-click a square → **Quick event: Foraging spot**, and choose the kind of spot.
+
+**Foraging spots** are set up in **Database → Foraging**:
+
+![Database → Foraging: the Berry Bush, its picture and picked picture, how long it takes to grow back, its seasons and the items it gives](images/user-guide/49-database-foraging-tab.png)
+
+| Spot setting | What it does |
+| --- | --- |
+| Sprite, When picked | Its picture, and the picture shown once it's been picked. Leave **When picked** empty and the spot disappears until it grows back. |
+| Grows back after | Minutes of play before it can be picked again. **0** means once only. |
+| Seasons | The seasons it gives things in (none ticked = all year). Seasons come from **Farming**: while Farming is off, spots give things all year. |
+| What it gives | Items, each with a chance (100% = always) and an amount between **at least** and **at most**, like a rock's. Add rare finds and special items, such as evolution items, with a low chance. |
+
+The foraged items are **Material or produce** items, so they can be sold, used in crafting recipes, and (next) cooked.
+
+**In the game**, the player faces a spot and presses the action button: no tool is needed. They get its items, and the spot shows its picked picture (or disappears) until it grows back. Out of season, a bush looks picked and says nothing grows there in that season. Picked spots are saved with the game.
+
+![In the game: a berry bush, the same bush after picking, and a bush out of season in winter](images/user-guide/50-foraging-in-the-game.png)
+
+### Setting up cooking
+
+Cooking works like crafting, with its own recipes and stations, so you can have both or either.
+
+1. In **Database → Features**, turn **Cooking** on.
+2. Click **Add the starter cooking set**. It adds:
+   - shop supplies: **Flour**, **Milk**, **Sugar** and **Fresh Water**;
+   - the foraged things it uses, if the project hasn't got them yet (Red and Blue Berries, Brown Mushroom, Wild Herb, the same items as the foraging starter set);
+   - five dishes, which are healing items for monsters, and their recipes:
+
+| Dish | Recipe | What it does |
+| --- | --- | --- |
+| Berry Jam | 2 Red Berries + Sugar | Restores 30 HP |
+| Mushroom Soup | Brown Mushroom + Milk | Restores 60 HP |
+| Herbal Tea | Wild Herb + Fresh Water | Cures any status problem |
+| Berry Pie | Red Berry + Blue Berry + Flour | Fully restores HP |
+| Pumpkin Soup | Pumpkin + Milk (only if the project has Pumpkins, from the farming starter set) | Restores half the HP |
+
+3. Put a cooking pot on a map: in **Events** mode, right-click a square → **Quick event: Cooking station**.
+4. Sell the supplies in a shop, such as a grocer (**Quick event: Shopkeeper**).
+
+Clicking the starter button again adds anything that's missing (for example Pumpkin Soup after you add Farming's starter set), without making copies.
+
+![Database → Features with Cooking on: the starter set button, putting two things together, and the cooking stations](images/user-guide/51-features-cooking-settings.png)
+
+**Cooking recipes** are set up in **Database → Cooking**, exactly like crafting recipes (section above): a station, the ingredients (two by default, up to six), what it cooks and how many, and whether players know it from the start. **Cooking stations** start with the **Cooking Pot**; add others, such as an Oven or a Campfire. The event command **Cook** opens a station's recipes, and **Learn a recipe** teaches cooking recipes too (a cookbook, say).
+
+![Database → Cooking: Herbal Tea, cooked at the Cooking Pot from Wild Herb and Fresh Water, which players have to find](images/user-guide/52-database-cooking-tab.png)
+
+**In the game**, the cooking pot lists the dishes the player knows, with a ✓ on the ones they have everything for and what each needs at the bottom. **✚ Put two things together…** lets them try ingredients to find new dishes. Supplies from shops, foraged things, crops and ore can all be combined. Dishes go into the bag; the starter ones heal monsters like any healing item.
+
+![In the game: the cooking pot's recipes, and finding Herbal Tea by putting Wild Herb and Fresh Water together](images/user-guide/53-cooking-in-the-game.png)
+
+### Setting up the player fighting
+
+For games where the player doesn't start with a monster: until they get one, they fight wild monsters themselves.
+
+1. In **Database → Features**, turn **The player fights** on. The first time, it gives the player three moves, **Punch**, **Kick** and **Brace**, adding them to **Database → Moves** if they aren't there.
+2. Set how strong the player is. To start with they're about as strong as a level 5 monster.
+
+![Database → Features with The player fights on: stepping in, the battle picture (the player's own sprite from behind), type, level, stats and moves](images/user-guide/54-features-the-player-fights.png)
+
+| Setting | What it does |
+| --- | --- |
+| The player also steps in when all their monsters have fainted | In wild battles, the player fights on (instead of blacking out) once every monster has fainted. Untick it and the player only fights while they have no monsters. |
+| Battle picture | The picture shown in battle. Leave it empty to use the player's own sprite seen from behind, enlarged (with the Character creator, their own look). |
+| Type | The player's type, for type matchups (Normal to start with). |
+| Level | The player's starting level (used in the damage sums). |
+| HP, Attack, Defense, Sp. Atk, Sp. Def, Speed | The player's stats at the starting level. |
+| Move 1 to 4 | Any moves from Database → Moves. |
+
+**Levelling up** (off to start with): tick **The player gains experience and levels up** and the player earns experience from the wild monsters they help to beat, like a monster does. Choose **how fast** they level up (Fast, Medium, Slow or Erratic, like monsters' growth rates), the **highest level**, and what **each new level adds** to each stat (HP +3, Attack +2, Defense +2 and +1 for the rest, to start with). Left off, the player stays at the starting level and only gear makes them stronger.
+
+**Equipment** (on to start with): players can equip **gear** to raise their stats, one piece in each of three slots: **Weapon**, **Armour** and **Accessory**. **Add the starter gear** adds five pieces: a Wooden Stick (Attack +3), Iron Sword (Attack +8), Leather Jacket (Defense +3, HP +5), Iron Armour (Defense +8, HP +10, Speed −1) and Lucky Charm (Sp. Def +2, Speed +2). Make your own in **Database → Items** with the kind **Gear for the player**: choose its slot and how much it adds to each stat (a minus number lowers a stat). Sell better gear in shops further into the game, or give it from chests and events, so the player gets stronger as they move through the areas even without levelling up.
+
+![Database → Items: Iron Armour, gear for the armour slot that adds Defense and HP and takes away a little Speed](images/user-guide/57-gear-in-database-items.png)
+
+In the game, players choose **Equipment** in the menu (it appears when this feature and Equipment are on). It lists the three slots with what's worn and shows the player's stats; choose a slot, then a piece of gear they own (or nothing). Using gear from the bag puts it on, or takes it off if it's already on. The event command **Open a screen → Equipment** opens it too.
+
+![The Equipment screen: a Wooden Stick in the Weapon slot, and the player's level and stats](images/user-guide/56-the-equipment-screen.png)
+
+**In the game**, wild monsters still appear while the player has no monster. The player "steps up to fight" with their own HP and moves, and can use items from the bag on themselves. They **can't catch** monsters while fighting alone (throwing a ball just says so, and the ball isn't used), so their first monster has to come another way: a starter, a gift or an event. The player's HP (and level, with levelling up on) stays as it was after a battle and shows in the menu, until they rest: a healer, a bed that heals, or a blackout. If the player loses, they black out as usual. Trainer battles still need a monster.
+
+![The player fighting a wild Embercub themselves, shown from behind](images/user-guide/55-the-player-fighting-a-wild-monster.png)
 
 ### Setting up decorating
 
-1. Tick **Decorating** in Optional features. To start quickly, click **Add the library's furniture as items**: it adds twelve pieces (bed, table, chair, sofa, rug, bookshelf, plant and more) to the project, each as an item.
+1. In **Database → Features**, turn **Decorating** on. To start quickly, click **Add the library's furniture as items**: it adds twelve pieces (bed, table, chair, sofa, rug, bookshelf, plant and more) to the project, each as an item.
 2. Or make your own: in **Items**, set the kind to **Decoration (furniture for a home)** and fill in the picture, its size and how it behaves.
 3. Open the map players can decorate (their room or house) and tick **Players can decorate this map** in its properties.
 4. Sell the furniture in a shop, or give it with an event.
@@ -1156,7 +1426,7 @@ To change something later, face it and press **Z**, or choose **Decorate → Arr
 
 ### Setting up the Wardrobe
 
-1. Tick **Wardrobe** in Optional features. **Add the library's clothes as items** adds three outfits, three caps, two shirts and a pair of trousers that fit the library's Hero.
+1. In **Database → Features**, turn **Wardrobe** on. **Add the library's clothes as items** adds three outfits, three caps, two shirts and a pair of trousers that fit the library's Hero.
 2. Or make your own: in **Items**, set the kind to **Clothing (for the Wardrobe)**, choose its slot and pick its character sheet.
 3. Choose what the player starts wearing, if anything. Starting clothes go into the bag.
 4. Sell clothes in a shop, give them with an event, or put them in the starting bag.
@@ -1168,7 +1438,7 @@ To change something later, face it and press **Z**, or choose **Decorate → Arr
 
 In the game, **Wardrobe** in the menu (or using clothes from the bag) lists each slot with a turning preview of the player. Use ↑ ↓ to pick a slot and ← → to change what's worn. Clothes are never used up, a shop only sells each piece once, and selling clothes the player is wearing takes them off.
 
-To open the Wardrobe from an event, such as a wardrobe in the player's room, use the event command **Open a screen**. It can also open Decorate, monster storage, the bag, the monster list, the monster database or the save screen.
+To open the Wardrobe from an event, such as a wardrobe in the player's room, use the event command **Open a screen**. It can also open the character creator, Decorate, monster storage, the bag, the monster list, the monster database or the save screen.
 
 ## 11. Exporting your game
 

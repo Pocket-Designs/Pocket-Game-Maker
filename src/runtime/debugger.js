@@ -22,7 +22,7 @@
     text: 'Show text', giveMonster: 'Give monster', giveItem: 'Give item', giveMoney: 'Give money', heal: 'Heal party', setSwitch: 'Set switch',
     moveRoute: 'Move route', balloon: 'Balloon icon', camera: 'Camera', screen: 'Screen effect', picture: 'Picture', letterbox: 'Letterbox',
     selfSwitch: 'Self switch', transfer: 'Transfer player', choice: 'Yes/No choice', shop: 'Shop', openScreen: 'Open screen',
-    playMusic: 'Play music', playSound: 'Play sound', playMovie: 'Play movie', saveGame: 'Save the game', playScenes: 'Play scenes', wait: 'Wait', erase: 'Erase event', trainerBattle: 'Trainer battle', wildBattle: 'Wild battle'
+    playMusic: 'Play music', playSound: 'Play sound', playMovie: 'Play movie', saveGame: 'Save the game', farmDay: 'Next day (farming)', craft: 'Open crafting', cook: 'Cook', mine: 'Mining rock', forage: 'Foraging spot', learnRecipe: 'Learn a recipe', playScenes: 'Play scenes', wait: 'Wait', erase: 'Erase event', trainerBattle: 'Trainer battle', wildBattle: 'Wild battle'
   };
 
   const D = window.Debug = {
@@ -121,12 +121,19 @@
           break;
         }
         case 'openScreen':
-          if (c.screen === 'wardrobe' && !(D.G.cfg.wardrobe || {}).enabled) P('warning', 'Open screen: the Wardrobe is turned off, so nothing opened.', 'Turn it on in Database → Menus & screens → Optional features for players.');
+          if (c.screen === 'creator' && !(D.G.cfg.creator || {}).enabled) P('warning', 'Open screen: the Character creator is turned off, so nothing opened.', 'Turn it on in Database → Features.');
+          if (c.screen === 'wardrobe' && !(D.G.cfg.wardrobe || {}).enabled) P('warning', 'Open screen: the Wardrobe is turned off, so nothing opened.', 'Turn it on in Database → Features → Optional features for players.');
           if (c.screen === 'worldmap' && !(D.G.cfg.worldMap.enabled && D.G.cfg.worldMap.image)) P('warning', 'Open screen: the world map is turned off or has no picture, so a message says there is no map.', 'Set it up in Database → World map.');
-          if (c.screen === 'decorate' && !(D.G.cfg.decorating || {}).enabled) P('warning', 'Open screen: Decorating is turned off, so nothing opened.', 'Turn it on in Database → Menus & screens → Optional features for players.');
+          if (c.screen === 'decorate' && !(D.G.cfg.decorating || {}).enabled) P('warning', 'Open screen: Decorating is turned off, so nothing opened.', 'Turn it on in Database → Features → Optional features for players.');
           break;
         case 'playSound': if (!c.file) P('warning', 'Play sound: no sound file is chosen, so nothing played.'); break;
         case 'saveGame': break;
+        case 'forage': if (!(D.G.cfg.foraging || {}).enabled) P('warning', 'Foraging spot: Foraging is turned off, so nothing happens.', 'Turn it on in Database → Features.'); else if (!(D.G.cfg.foraging.spots || []).some(s => s.id === c.spot)) P('error', 'Foraging spot: the kind of spot "' + c.spot + '" does not exist.', 'Choose one from Database → Foraging.'); break;
+        case 'mine': if (!(D.G.cfg.mining || {}).enabled) P('warning', 'Mining rock: Mining is turned off, so nothing happens.', 'Turn it on in Database → Features.'); else if (!(D.G.cfg.mining.rocks || []).some(r => r.id === c.rock)) P('error', 'Mining rock: the kind of rock "' + c.rock + '" does not exist.', 'Choose one from Database → Rocks.'); break;
+        case 'craft': if (!(D.G.cfg.crafting || {}).enabled) P('warning', 'Open crafting: Crafting is turned off, so nothing opened.', 'Turn it on in Database → Features.'); break;
+        case 'cook': if (!(D.G.cfg.cooking || {}).enabled) P('warning', 'Cook: Cooking is turned off, so nothing opened.', 'Turn it on in Database → Features.'); break;
+        case 'learnRecipe': if (!(D.G.cfg.crafting || {}).enabled && !(D.G.cfg.cooking || {}).enabled) P('warning', 'Learn a recipe: Crafting and Cooking are turned off.', 'Turn one on in Database → Features.'); else if (!(D.G.cfg.crafting.recipes || []).concat(D.G.cfg.cooking.recipes || []).some(r => r.id === c.recipe)) P('error', 'Learn a recipe: the recipe "' + c.recipe + '" does not exist.', 'Choose a recipe from Database → Recipes or Cooking.'); break;
+        case 'farmDay': if (!(D.G.cfg.farming || {}).enabled) P('warning', 'Next day: Farming is turned off, so the day didn\'t change.', 'Turn it on in Database → Features.'); break;
         case 'playScenes': if (!((D.G.cfg.scenes || {})[c.group || 'ending'] || []).length) P('warning', 'Play scenes: there are no ' + ({ ending: 'ending', opening: 'opening', newGame: 'new-game' }[c.group || 'ending'] || c.group) + ' scenes yet, so nothing plays' + (c.then === 'title' || (!c.then && (c.group || 'ending') === 'ending' && D.G.cfg.scenes.endingThen === 'title') ? ' before the title screen.' : '.'), 'Add them with Scenes → Opening & Ending Scenes.'); break;
         case 'playMovie': if (!c.file) P('error', 'Play movie: no movie is chosen, so nothing played.', 'Choose a movie in this command (Import adds MP4 or WebM files).'); break;
         case 'trainerBattle': {
@@ -436,14 +443,14 @@
       g.save();
       g.fillStyle = 'rgba(255,40,40,.28)';
       const x0 = Math.max(0, Math.floor(cx / T)), y0 = Math.max(0, Math.floor(cy / T));
-      const x1 = Math.min(m.width, Math.ceil((cx + G.screen.width) / T)), y1 = Math.min(m.height, Math.ceil((cy + G.screen.height) / T));
+      const x1 = Math.min(m.width, Math.ceil((cx + G.view.width) / T)), y1 = Math.min(m.height, Math.ceil((cy + G.view.height) / T));
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!G.flagsAt(x, y).pass) g.fillRect(x * T - cx, y * T - cy, T, T);
       if (MF.Heights.hasHeights(m)) { // 2.5D: each raised square's level, and stairs
-        g.font = 'bold 7px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
+        g.font = 'bold ' + 7 * G.px + 'px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
         for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
           const hh = MF.Heights.get(m, x, y), st = MF.Heights.isStairs(m, x, y);
           if (!hh && !st) continue;
-          g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x * T - cx + T - 8, y * T - cy, 8, 8);
+          g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x * T - cx + T - 8 * G.px, y * T - cy, 8 * G.px, 8 * G.px);
           g.fillStyle = st ? '#ffe680' : '#fff'; g.fillText(st ? '≡' : String(hh), x * T - cx + T - 1, y * T - cy + 1);
         }
       }
@@ -464,8 +471,8 @@
         // Neighbouring events with the same name (a two-square exit) share one label.
         const dup = used.some(u => u.text === text && Math.abs(u.x - e.x) + Math.abs(u.y - e.y) === 1);
         used.push({ text, x: e.x, y: e.y });
-        lab.style.display = dup || x < -T || y < -T || x > G.screen.width || y > G.screen.height ? 'none' : '';
-        lab.style.left = (x - 0.5) + 'px'; lab.style.top = (y - 7) + 'px';
+        lab.style.display = dup || x < -T || y < -T || x > G.view.width || y > G.view.height ? 'none' : '';
+        lab.style.left = ((x - 0.5) / G.px) + 'px'; lab.style.top = (y / G.px - 7) + 'px';
         lab.classList.toggle('off', !pg);
       });
       for (let i = labels.children.length - 1; i >= G.evs.length; i--) labels.children[i].remove();

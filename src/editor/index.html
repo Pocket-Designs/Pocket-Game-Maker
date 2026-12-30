@@ -9,15 +9,19 @@
 <body>
   <div id="app">
     <header id="topbar">
-      <div class="brand"><img class="logo" src="icon.png" alt=""> Pocket-Game-Maker <span id="proj-name"></span></div>
-      <div class="tb-group">
+      <div class="brand" id="brand" title="Pocket-Game-Maker"><img class="logo" src="icon.png" alt="Pocket-Game-Maker"><span id="px-badge" class="px-badge" title="This project's pixel size: how many pixels wide each map square's art is. Chosen when the project was made."></span></div>
+      <div class="tb-group" id="file-seg" title="Project and files">
         <button data-act="new" title="New project (Ctrl+N)">New</button>
         <button data-act="open" title="Open project (Ctrl+O)">Open</button>
         <button data-act="save" title="Save project (Ctrl+S)" id="btn-save">Save</button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button data-act="import" title="Import your own images, music, sounds and text files (Ctrl+I)">Import</button>
+        <button data-act="export" title="Export your game for Windows, Linux, the web, Android and game stores (Ctrl+E)">Export</button>
       </div>
       <div class="tb-group" id="history-seg">
         <button data-act="undo" id="btn-undo" class="hist-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶ Undo</button>
         <button data-act="redo" id="btn-redo" class="hist-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷ Redo</button>
+        <button data-act="help" title="Tips and the User Guide (F1)">? Help</button>
       </div>
       <div class="tb-group seg" id="mode-seg">
         <button data-mode="map" title="Paint tiles (M)">Map</button>
@@ -43,7 +47,7 @@
         <span class="zoom-ctl">
           <button id="zoom-out" class="zoom-btn" title="Zoom out (−)" aria-label="Zoom out">−</button>
           <select id="zoom" title="Zoom (Ctrl + mouse wheel over the map)">
-            <option value="1">100%</option><option value="2" selected>200%</option><option value="3">300%</option><option value="4">400%</option>
+            <option value="0.5">50%</option><option value="0.6666666666666666">67%</option><option value="1">100%</option><option value="2" selected>200%</option><option value="3">300%</option><option value="4">400%</option>
           </select>
           <button id="zoom-in" class="zoom-btn" title="Zoom in (+)" aria-label="Zoom in">+</button>
         </span>
@@ -51,13 +55,10 @@
       <div class="tb-spacer"></div>
       <div class="tb-group">
         <button data-act="pixel" title="Pixel editor: draw a new tileset, character, monster, furniture or background (Ctrl+Shift+N)">Draw</button>
-        <button data-act="help" title="Tips and the User Guide (F1)">? Help</button>
         <button data-act="title" title="Title screen &amp; credits: the start screen, its menu, the Credits and Licence screens (Ctrl+Shift+T)">Title &amp; Credits</button>
         <button data-act="scenes" title="Opening &amp; ending scenes: intro movies, story text, picture slides and the credits roll">Scenes</button>
         <button data-act="library" title="Free pixel-art asset library (F10)">Assets</button>
-        <button data-act="import" title="Import your own images, music, sounds and text files (Ctrl+I)">Import</button>
         <button data-act="database" title="Database (F9)">Database</button>
-        <button data-act="export" title="Export your game for Windows, Linux, the web, Android and game stores (Ctrl+E)">Export</button>
         <button data-act="playtest" class="primary" title="Playtest (F5)">▶ Playtest</button>
       </div>
     </header>
@@ -95,6 +96,7 @@
     <footer id="status">
       <span id="st-pos">—</span>
       <span id="st-tile"></span>
+      <span id="st-px" title="This project's pixel size (pixels per map square)"></span>
       <span class="tb-spacer"></span>
       <span id="st-dirty"></span>
       <span id="st-autosave" title="Click to change how often the project is saved automatically (File → Autosave Settings…)"></span>
@@ -108,6 +110,13 @@
   <script src="../shared/tiles.js"></script>
   <script src="../shared/heights.js"></script>
   <script src="../shared/audio.js"></script>
+  <script src="../shared/creator.js"></script>
+  <script src="../shared/farming.js"></script>
+  <script src="../shared/crafting.js"></script>
+  <script src="../shared/mining.js"></script>
+  <script src="../shared/foraging.js"></script>
+  <script src="../shared/cooking.js"></script>
+  <script src="../shared/fighter.js"></script>
   <script src="../shared/gameconfig.js"></script>
   <script src="ui.js"></script>
   <script src="editor.js"></script>
@@ -116,6 +125,7 @@
   <script src="mapeditor.js"></script>
   <script src="events.js"></script>
   <script src="database.js"></script>
+  <script src="features.js"></script>
   <script src="library.js"></script>
   <script src="quickevents.js"></script>
   <script src="layers-panel.js"></script>

@@ -10,10 +10,10 @@
       const cfg = G.cfg.menus, T = G.terms;
       const money = el('div', 'win', '');
       Object.assign(money.style, { left: '6px', top: '6px', zIndex: 50, fontSize: '9px' });
-      const refreshMoney = () => { money.innerHTML = '<b>' + esc(G.state.playerName) + '</b>' + (cfg.showMoney ? '<br>' + esc(G.db.system.currency || 'Money') + ': ' + G.state.money : '') + (cfg.main.some(e => e.id === 'dex' && e.on) ? '<br><span class="muted">' + esc(T.dex) + ' ' + Object.keys(G.state.dex.caught).length + ' caught</span>' : ''); };
+      const refreshMoney = () => { money.innerHTML = '<b>' + esc(G.state.playerName) + '</b>' + (window.PlayerFight && PlayerFight.on(G) ? ' <span class="muted">' + (G.cfg.playerFight.levelUp ? 'Lv' + PlayerFight.mon(G).level + ' ' : '') + 'HP ' + PlayerFight.mon(G).hp + '/' + PlayerFight.mon(G).stats.hp + '</span>' : '') + (Farm.on(G) ? '<br><span class="muted">' + esc(Farm.label(G)) + '</span>' : '') + (cfg.showMoney ? '<br>' + esc(G.db.system.currency || 'Money') + ': ' + G.state.money : '') + (cfg.main.some(e => e.id === 'dex' && e.on) ? '<br><span class="muted">' + esc(T.dex) + ' ' + Object.keys(G.state.dex.caught).length + ' caught</span>' : ''); };
       refreshMoney();
       document.getElementById('ui').appendChild(money);
-      const entries = cfg.main.filter(e => e.on && (e.id !== 'decorate' || Home.decorOn(G)) && (e.id !== 'wardrobe' || Home.wearOn(G)) && (e.id !== 'worldmap' || G.cfg.worldMap.enabled));
+      const entries = cfg.main.filter(e => e.on && (e.id !== 'decorate' || Home.decorOn(G)) && (e.id !== 'wardrobe' || Home.wearOn(G)) && (e.id !== 'equip' || (window.PlayerFight && PlayerFight.gearOn(G))) && (e.id !== 'worldmap' || G.cfg.worldMap.enabled));
       if (!entries.some(e => e.id === 'close')) entries.push({ id: 'close', label: 'Close' });
       let idx = 0;
       for (;;) {
@@ -36,6 +36,8 @@
       if (id === 'save') return Menus.saveScreen(G);
       if (id === 'decorate') return Home.menu(G);
       if (id === 'wardrobe') return Home.wardrobe(G);
+      if (id === 'equip') return PlayerFight.screen(G);
+      if (id === 'creator') return CreatorScreen.open(G);
       if (id === 'worldmap') { if (!G.cfg.worldMap.enabled || !G.cfg.worldMap.image) return message('There is no map of this world.'); return WorldMap.open(G); }
       if (id === 'options') return Menus.options(G);
     },
@@ -211,6 +213,9 @@
         if (rows[c].shortcut) { if (await Menus.open(G, rows[c].shortcut) === 'travel') return 'travel'; continue; }
         const it = db.item(rows[c].id);
         if (it.kind === 'tool') { if (await Menus.open(G, it.toolAction || 'storage') === 'travel') return 'travel'; continue; }
+        if (it.kind === 'gear') { if (window.PlayerFight && PlayerFight.gearOn(G)) await PlayerFight.screen(G, it.id); else await message('There\'s no use for that right now.'); continue; }
+        if (it.kind === 'farmtool' && it.farmTool === 'pickaxe') { await message(window.Mine && Mine.on(G) ? 'Face a rock and press the action button to break it.' : 'There\'s no use for that right now.'); continue; }
+        if (it.kind === 'seed' || it.kind === 'farmtool') { if (Farm.on(G)) { Farm.hold(G, it.id); return 'travel'; } await message('There\'s no use for that right now.'); continue; }
         if (it.kind === 'decoration') { if (Home.decorOn(G)) await Home.place(G, it.id); else await message('You can put that up in your home.'); continue; }
         if (it.kind === 'clothing') { if (Home.wearOn(G)) await Home.wardrobe(G, it.id); else await message('There\'s no use for that right now.'); continue; }
         if (!it.fieldUsable) { await message('There\'s no use for that right now.'); continue; }

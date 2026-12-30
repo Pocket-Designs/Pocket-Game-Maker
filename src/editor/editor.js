@@ -25,8 +25,8 @@
       $('#map-scroll').addEventListener('scroll', () => MapEditor.drawRulers());
       window.addEventListener('resize', () => MapEditor.drawRulers());
       $('#zoom').addEventListener('change', e => App.setZoom(+e.target.value));
-      $('#zoom-out').addEventListener('click', () => App.setZoom(App.zoom - 1));
-      $('#zoom-in').addEventListener('click', () => App.setZoom(App.zoom + 1));
+      $('#zoom-out').addEventListener('click', () => App.stepZoom(-1));
+      $('#zoom-in').addEventListener('click', () => App.stepZoom(1));
       App.setZoom(App.zoom, true);
       $('#btn-add-map').addEventListener('click', () => App.addMap());
       $('#btn-del-map').addEventListener('click', () => App.proj && App.deleteMap(App.mapId));
@@ -46,7 +46,7 @@
     async action(a) {
       if (a === 'new') return App.newProjectDialog();
       if (a === 'open') return App.openProject();
-      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.17 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
+      if (a === 'about') return UI.alert('About Pocket-Game-Maker', 'Pocket-Game-Maker — a game maker for monster-taming and monster-capturing RPGs.\n\nVersion 0.9.29 · © 2026 Pocket-Designs\nContact: pocket-designs@proton.me\nReleased under the MIT Licence.');
       if (a === 'autosave') return AutoSave.settings();
       if (a === 'help') return Help.open();
       if (!App.proj) return UI.toast('Open or create a project first');
@@ -81,8 +81,8 @@
         d: () => { const c = $('#chk-dim'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); }, p: () => { const c = $('#chk-pass'); c.checked = !c.checked; c.dispatchEvent(new Event('change')); } };
       if (/^[1-9]$/.test(k) && App.map() && +k <= App.map().layers.length) { App.setLayer(+k - 1); e.preventDefault(); return; }
       if (map[k]) { map[k](); e.preventDefault(); }
-      if (e.key === '+' || e.key === '=') { App.setZoom(App.zoom + 1); e.preventDefault(); }
-      if (e.key === '-' || e.key === '_') { App.setZoom(App.zoom - 1); e.preventDefault(); }
+      if (e.key === '+' || e.key === '=') { App.stepZoom(1); e.preventDefault(); }
+      if (e.key === '-' || e.key === '_') { App.stepZoom(-1); e.preventDefault(); }
       if ((e.key === 'Delete' || e.key === 'Backspace') && App.mode === 'map' && MapEditor.sel) { e.preventDefault(); MapEditor.clearSelection(e.shiftKey); }
       const nudge = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (nudge && App.mode === 'map' && App.tool === 'select' && MapEditor.sel) { e.preventDefault(); MapEditor.moveSelection(nudge[0], nudge[1], e.shiftKey); }
@@ -91,13 +91,27 @@
       if (e.key === 'Enter' && App.mode === 'event' && App.selectedEvent()) { e.preventDefault(); const se = App.selectedEvent(); se.quick ? QuickEvent.edit(se) : EventEditor.open(se); }
     },
 
-    // Map zoom, 1× to 4× (100–400%). Changes only how big the map looks while editing, not the game.
+    // Map zoom, 50% to 400%. Changes only how big the map looks while editing, not the game.
+    ZOOMS: [0.5, 2 / 3, 1, 2, 3, 4], // 67% shows a 48-pixel square at the size of a 32-pixel one at 100%
     setZoom(z, quiet) {
-      App.zoom = Math.max(1, Math.min(4, Math.round(z) || 1));
+      const Z = App.ZOOMS;
+      App.zoom = Z.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a, Z[0]);
       $('#zoom').value = String(App.zoom);
-      $('#zoom-out').disabled = App.zoom <= 1;
-      $('#zoom-in').disabled = App.zoom >= 4;
+      $('#zoom-out').disabled = App.zoom <= Z[0];
+      $('#zoom-in').disabled = App.zoom >= Z[Z.length - 1];
       if (!quiet) MapEditor.render();
+    },
+    stepZoom(d) { const Z = App.ZOOMS, i = Z.indexOf(App.zoom); App.setZoom(Z[Math.max(0, Math.min(Z.length - 1, (i < 0 ? 2 : i) + d))]); },
+    /* ---------- pixel size ---------- */
+    // How many pixels wide one map square's art is in this project (8, 16, 32, 48 or 64). Older projects: 16.
+    PIXEL_SIZES: [8, 16, 32, 48, 64],
+    pixelSize() { const s = App.proj && +App.proj.system.pixelSize; return App.PIXEL_SIZES.includes(s) ? s : 16; },
+    showPixelSize() {
+      const b = $('#px-badge'); if (!b) return;
+      const s = App.pixelSize();
+      b.textContent = App.proj ? s + '×' + s + ' px' : '';
+      b.style.display = App.proj ? '' : 'none';
+      const st = $('#st-px'); if (st) st.textContent = App.proj ? 'Pixel size ' + s + '×' + s : '';
     },
 
     setMode(m) {
@@ -160,7 +174,7 @@
     },
     async newProjectDialog() {
       if (App.dirty && !await UI.confirm('Unsaved changes', 'Discard unsaved changes to the current project?', 'Discard', true)) return;
-      const opts = { name: 'My Monster Game', template: 'sample', includeLibrary: true };
+      const opts = { name: 'My Monster Game', template: 'sample', includeLibrary: true, pixelSize: 32 };
       const cards = h('div', { class: 'choice-cards' });
       const drawCards = () => {
         clear(cards);
@@ -169,7 +183,18 @@
           cards.appendChild(h('div', { class: 'choice-card' + (opts.template === k ? ' sel' : ''), onclick: () => { opts.template = k; drawCards(); } }, h('b', null, t), h('span', { class: 'muted' }, d))));
       };
       drawCards();
+      // Pixel size: how detailed each map square's art is. The built-in art is resized to match.
+      const PX_INFO = { 8: 'Tiny, chunky retro art (like the earliest handheld games).', 16: 'Classic handheld look. The built-in art is drawn at this size.', 32: 'More detail in every square. Recommended.', 48: 'Even more detail: three times the built-in art.', 64: 'Lots of detail; big picture files.' };
+      const pxRow = h('div', { class: 'px-choices' }), pxNote = h('p', { class: 'muted', style: { margin: '4px 0 0' } });
+      const drawPx = () => {
+        clear(pxRow);
+        App.PIXEL_SIZES.forEach(s => pxRow.appendChild(h('button', { class: 'px-choice' + (opts.pixelSize === s ? ' sel' : ''), title: PX_INFO[s], onclick: () => { opts.pixelSize = s; drawPx(); } },
+          h('span', { class: 'px-demo', style: '--n:' + (s / 4) }), h('b', null, s + ' × ' + s), h('span', { class: 'muted' }, s === 32 ? 'default' : s === 16 ? 'classic' : s === 8 ? 'retro' : s === 48 ? 'fine' : 'detailed'))));
+        pxNote.textContent = PX_INFO[opts.pixelSize] + ' The map shows the same number of squares at every size; only the detail changes. You choose this once, when the project is made.';
+      };
+      drawPx();
       const body = h('div', null, field('Game title', opts, 'name', { type: 'text' }), h('div', { class: 'field' }, h('span', null, 'Start from'), cards),
+        h('div', { class: 'field' }, h('span', null, 'Pixel size (pixels per map square)'), pxRow, pxNote),
         field('Include the free asset library (4 tilesets, 17 characters, 16 monsters, 6 battle backgrounds)', opts, 'includeLibrary', { type: 'checkbox' }),
         h('p', { class: 'muted' }, 'Next you\'ll choose a parent folder; the project is created in a subfolder named after the title.'));
       App._suppressDirty = true;
@@ -198,9 +223,13 @@
       const audioFiles = [].concat(App.assets.music || [], App.assets.sounds || []);
       data.system.audio = MF.Audio.withDefaults(data.system.audio, rel => audioFiles.includes(rel));
       $('#welcome').classList.add('hidden');
-      $('#proj-name').textContent = '— ' + (data.project.name || data.system.title || '');
+      // the toolbar shows only the icon; the app and project names are in the window's title bar (and the icon's tooltip)
+      const brand = $('#brand'); if (brand) brand.title = 'Pocket-Game-Maker — ' + (data.project.name || data.system.title || '');
       document.title = 'Pocket-Game-Maker — ' + (data.project.name || '');
       MapEditor.resetHistory();
+      // pixel size: show it, and start the map zoom so a square looks the same size whatever the pixel size
+      App.showPixelSize();
+      App.setZoom(Math.max(0.5, Math.min(4, 32 / App.pixelSize())), true);
       App.selectMap(data.mapInfos[0] ? data.mapInfos[0].id : null);
       App.clearDirty();
     },
@@ -580,6 +609,7 @@
         field('Tileset', m, 'tilesetId', { type: 'select', options: App.proj.tilesets.map(t => [t.id, t.name]), onChange: () => App.selectMap(m.id) }),
         UI.assetPicker('Battle background (blank = system default)', m, 'battleback', 'battlebacks'),
         (App.proj.system.decorating || {}).enabled ? field('Players can decorate this map (their home)', m, 'decoratable', { type: 'checkbox' }) : null,
+        (App.proj.system.farming || {}).enabled ? field('Players can farm on this map (dig, plant and harvest)', m, 'farmable', { type: 'checkbox' }) : null,
         h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { class: 'danger small', disabled: App.proj.mapInfos.length <= 1, title: App.proj.mapInfos.length <= 1 ? 'A project needs at least one map' : 'Delete this map', onclick: () => App.deleteMap(m.id) }, 'Delete map…'))));
 
       box.appendChild(HeightTools.viewSection(m));

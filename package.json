@@ -1,7 +1,7 @@
 {
   "name": "pocket-game-maker",
   "productName": "Pocket-Game-Maker",
-  "version": "0.9.17",
+  "version": "0.9.29",
   "description": "A game maker for monster-taming and monster-capturing RPGs.",
   "homepage": "https://github.com/Pocket-Designs/pocket-game-maker",
   "main": "main.js",
@@ -17,11 +17,18 @@
   "scripts": {
     "start": "electron .",
     "test": "node test/engine.test.js && node test/exporter.test.js",
-    "gen-sample": "node tools/gen-library.js && node tools/gen-sample.js",
+    "gen-sample": "node tools/gen-library.js && node tools/gen-sample.js && node tools/gen-creator.js && node tools/gen-farm.js && node tools/gen-craft.js && node tools/gen-mine.js && node tools/gen-forage.js && node tools/gen-cook.js && node tools/gen-fight.js",
     "dist:win": "electron-builder --win --x64 --publish never",
     "dist:linux": "electron-builder --linux --publish never",
     "gen-library": "node tools/gen-library.js",
     "gen-audio": "node tools/gen-audio.js",
+    "gen-creator": "node tools/gen-creator.js",
+    "gen-farm": "node tools/gen-farm.js",
+    "gen-craft": "node tools/gen-craft.js",
+    "gen-mine": "node tools/gen-mine.js",
+    "gen-forage": "node tools/gen-forage.js",
+    "gen-cook": "node tools/gen-cook.js",
+    "gen-fight": "node tools/gen-fight.js",
     "test:export": "electron test/export-main.js",
     "test:editing": "electron test/editing-main.js",
     "test:home": "electron test/home-main.js",
@@ -39,7 +46,15 @@
     "test:tilesetmix": "electron test/tilesetmix-main.js",
     "test:maptools": "electron test/maptools-main.js",
     "test:help": "electron test/help-main.js",
-    "dist:mac": "electron-builder --mac --publish never"
+    "dist:mac": "electron-builder --mac --publish never",
+    "test:pixelsize": "electron test/pixelsize-main.js",
+    "test:creator": "electron test/creator-main.js",
+    "test:farm": "electron test/farm-main.js",
+    "test:craft": "electron test/craft-main.js",
+    "test:mine": "electron test/mine-main.js",
+    "test:forage": "electron test/forage-main.js",
+    "test:cook": "electron test/cook-main.js",
+    "test:fight": "electron test/fight-main.js"
   },
   "devDependencies": {
     "electron": "^44.9.3",
@@ -123,7 +138,7 @@
         "to": "THIRD-PARTY-NOTICES.md"
       }
     ],
-    "copyright": "Copyright \u00a9 2026 Pocket-Designs",
+    "copyright": "Copyright © 2026 Pocket-Designs",
     "mac": {
       "target": [
         {

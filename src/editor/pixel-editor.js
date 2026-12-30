@@ -18,25 +18,37 @@
   const KIND_NAME = { tilesets: 'Tileset', characters: 'Character', monsters: 'Monster picture', battlebacks: 'Battle background', pictures: 'Picture', decorations: 'Furniture' };
   const PIXEL_KINDS = Object.keys(KIND_NAME);
   // New-picture presets, matching the art templates (templates/art-templates).
-  const PRESETS = [
-    { id: 'tileset16', kind: 'tilesets', name: 'Tileset, 16-pixel squares (8 × 8)', w: 128, h: 128, grid: [16, 16], tpl: 'tileset-16px-template.png', preview: 'autotile', block: 40 },
-    { id: 'tileset32', kind: 'tilesets', name: 'Tileset, 32-pixel squares (8 × 8)', w: 256, h: 256, grid: [32, 32], tpl: 'tileset-32px-template.png', preview: 'autotile', block: 40 },
-    { id: 'autotile', kind: 'tilesets', name: 'One autotile block (2 × 3 squares)', w: 32, h: 48, grid: [16, 16], tpl: 'autotile-16px-template.png', preview: 'autotile', block: 0 },
-    { id: 'char16', kind: 'characters', name: 'Character, 16 × 16 frames', w: 48, h: 64, grid: [16, 16], tpl: 'character-16px-template.png', preview: 'walk' },
-    { id: 'char1624', kind: 'characters', name: 'Tall character, 16 × 24 frames', w: 48, h: 96, grid: [16, 24], tpl: 'character-16x24px-template.png', preview: 'walk' },
-    { id: 'char32', kind: 'characters', name: 'Big character, 32 × 32 frames', w: 96, h: 128, grid: [32, 32], tpl: 'character-32px-template.png', preview: 'walk' },
-    { id: 'clothes', kind: 'characters', name: 'Clothes for the Wardrobe (over the hero)', w: 48, h: 64, grid: [16, 16], tpl: 'clothing-overlay-16px-template.png', preview: 'walk', clothes: true },
-    { id: 'mon64', kind: 'monsters', name: 'Monster picture, 64 × 64', w: 64, h: 64, tpl: 'monster-64px-template.png' },
-    { id: 'mon96', kind: 'monsters', name: 'Monster picture, 96 × 96', w: 96, h: 96, tpl: 'monster-96px-template.png' },
-    { id: 'decor1x1', kind: 'decorations', name: 'Furniture, 1 × 1 square', w: 16, h: 16, grid: [16, 16], tpl: 'decoration-1x1-template.png' },
-    { id: 'decor2x1', kind: 'decorations', name: 'Furniture, 2 × 1 squares', w: 32, h: 16, grid: [16, 16], tpl: 'decoration-2x1-template.png' },
-    { id: 'decor1x2', kind: 'decorations', name: 'Furniture, 1 × 2 squares', w: 16, h: 32, grid: [16, 16], tpl: 'decoration-1x2-template.png' },
-    { id: 'decor2x2', kind: 'decorations', name: 'Furniture, 2 × 2 squares', w: 32, h: 32, grid: [16, 16], tpl: 'decoration-2x2-template.png' },
-    { id: 'decor3x2', kind: 'decorations', name: 'Furniture, 3 × 2 squares', w: 48, h: 32, grid: [16, 16], tpl: 'decoration-3x2-template.png' },
-    { id: 'battleback', kind: 'battlebacks', name: 'Battle background, 320 × 240', w: 320, h: 240, tpl: 'battleback-320x240-template.png' },
-    { id: 'picture', kind: 'pictures', name: 'Full-screen picture, 320 × 240', w: 320, h: 240, tpl: 'screen-320x240-template.png' },
-    { id: 'custom', kind: null, name: 'Custom size…', w: 32, h: 32 }
-  ];
+  // Pictures measured in map squares (tilesets, characters, furniture) follow the project's pixel size (App.pixelSize():
+  // 8, 16, 32, 48 or 64). Where there is no template drawn at that size, the 16-pixel one is stretched to fit as a guide.
+  const TPL_SIZES = { tileset: [16, 32, 48, 64], character: [16, 32, 48, 64] };
+  const tplFor = (kind, n) => kind + '-' + ((TPL_SIZES[kind] || [16]).includes(n) ? n : 16) + 'px-template.png';
+  function presetsFor(N) {
+    const n = v => v * N / 16, sq = [N, N];
+    const list = [
+      { id: 'tileset16', kind: 'tilesets', name: 'Tileset, ' + N + '-pixel squares (8 × 8)', w: n(128), h: n(128), grid: sq, tpl: tplFor('tileset', N), preview: 'autotile', block: 40 },
+      { id: 'autotile', kind: 'tilesets', name: 'One autotile block (2 × 3 squares)', w: n(32), h: n(48), grid: sq, tpl: 'autotile-16px-template.png', preview: 'autotile', block: 0 },
+      { id: 'char16', kind: 'characters', name: 'Character, ' + N + ' × ' + N + ' frames', w: n(48), h: n(64), grid: sq, tpl: tplFor('character', N), preview: 'walk' },
+      { id: 'char1624', kind: 'characters', name: 'Tall character, ' + N + ' × ' + n(24) + ' frames', w: n(48), h: n(96), grid: [N, n(24)], tpl: 'character-16x24px-template.png', preview: 'walk' },
+      { id: 'clothes', kind: 'characters', name: 'Clothes for the Wardrobe (over the hero)', w: n(48), h: n(64), grid: sq, tpl: 'clothing-overlay-16px-template.png', preview: 'walk', clothes: true },
+      { id: 'mon64', kind: 'monsters', name: 'Monster picture, 64 × 64', w: 64, h: 64, tpl: 'monster-64px-template.png' },
+      { id: 'mon96', kind: 'monsters', name: 'Monster picture, 96 × 96', w: 96, h: 96, tpl: 'monster-96px-template.png' },
+      { id: 'decor1x1', kind: 'decorations', name: 'Furniture, 1 × 1 square', w: n(16), h: n(16), grid: sq, tpl: 'decoration-1x1-template.png' },
+      { id: 'decor2x1', kind: 'decorations', name: 'Furniture, 2 × 1 squares', w: n(32), h: n(16), grid: sq, tpl: 'decoration-2x1-template.png' },
+      { id: 'decor1x2', kind: 'decorations', name: 'Furniture, 1 × 2 squares', w: n(16), h: n(32), grid: sq, tpl: 'decoration-1x2-template.png' },
+      { id: 'decor2x2', kind: 'decorations', name: 'Furniture, 2 × 2 squares', w: n(32), h: n(32), grid: sq, tpl: 'decoration-2x2-template.png' },
+      { id: 'decor3x2', kind: 'decorations', name: 'Furniture, 3 × 2 squares', w: n(48), h: n(32), grid: sq, tpl: 'decoration-3x2-template.png' },
+      { id: 'battleback', kind: 'battlebacks', name: 'Battle background, 320 × 240', w: 320, h: 240, tpl: 'battleback-320x240-template.png' },
+      { id: 'picture', kind: 'pictures', name: 'Full-screen picture, 320 × 240', w: 320, h: 240, tpl: 'screen-320x240-template.png' },
+      { id: 'custom', kind: null, name: 'Custom size…', w: N * 2, h: N * 2 }
+    ];
+    if (N === 16) { // projects made before pixel sizes (16 pixels) keep their 32-pixel choices
+      list.splice(1, 0, { id: 'tileset32', kind: 'tilesets', name: 'Tileset, 32-pixel squares (8 × 8)', w: 256, h: 256, grid: [32, 32], tpl: 'tileset-32px-template.png', preview: 'autotile', block: 40 });
+      list.splice(5, 0, { id: 'char32', kind: 'characters', name: 'Big character, 32 × 32 frames', w: 96, h: 128, grid: [32, 32], tpl: 'character-32px-template.png', preview: 'walk' });
+    }
+    return list;
+  }
+  const projN = () => (window.App && App.pixelSize ? App.pixelSize() : 16);
+  const PRESETS = new Proxy([], { get: (t, k) => { const l = presetsFor(projN()); const v = l[k]; return typeof v === 'function' ? v.bind(l) : v; } });
   const TPL_URL = f => '../../templates/art-templates/' + f;
   const TOOLS = [
     ['pencil', '✎', 'Pencil (B)', 'b'], ['eraser', '⌫', 'Eraser (E)', 'e'], ['fill', '▧', 'Fill (G)', 'g'], ['picker', '⊙', 'Eyedropper: take a colour from the picture (I, or Alt+click)', 'i'],
@@ -129,7 +141,7 @@
     async newPicture(kind) {
       if (!App.proj) return UI.toast('Open or create a project first');
       const list = PRESETS.filter(p => !kind || !p.kind || p.kind === kind);
-      const o = { preset: list[0].id, name: '', w: 32, h: 32, kind: kind || 'characters', template: true };
+      const o = { preset: list[0].id, name: '', w: projN() * 2, h: projN() * 2, kind: kind || 'characters', template: true };
       const body = h('div', { class: 'pe-new' });
       const draw = () => {
         clear(body);
@@ -255,12 +267,12 @@
       const pre = S.preset || PRESETS.find(p => p.kind === S.kind && p.w === S.w && p.h === S.h && p.id !== 'clothes');
       if (S.kind === 'tilesets') {
         const ts = (App.proj.tilesets || []).find(t => t.image === S.origRel);
-        const T = (ts && ts.tileSize) || (pre && pre.grid ? pre.grid[0] : 16);
+        const T = (ts && ts.tileSize) || (pre && pre.grid ? pre.grid[0] : projN());
         S.grid = [T, T]; S.preview = 'autotile'; S.tileset = ts || null;
         const autoAt = ts && (ts.flags || []).findIndex(f => f && f.auto);
         S.block = autoAt >= 0 ? autoAt : (pre && pre.block != null && pre.block < (S.w / T) * (S.h / T) ? pre.block : 0);
       } else if (S.kind === 'characters') { S.grid = [S.w / 3, S.h / 4]; S.preview = 'walk'; }
-      else if (S.kind === 'decorations') S.grid = [16, 16];
+      else if (S.kind === 'decorations') S.grid = [projN(), projN()];
       else if (pre && pre.grid) S.grid = pre.grid;
       S.clothes = !!(o.preset && o.preset.clothes);
       if (pre && pre.tpl) loadImg(TPL_URL(pre.tpl)).then(img => { S.guide.img = img; S.guide.show = !!o.isNew; PE.render(); PE.renderLayers(); });
@@ -980,4 +992,5 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   PE.shapeMask = shapeMask; // for tests
   PE.PRESETS = PRESETS;
+  PE.presetsFor = presetsFor;
 })();

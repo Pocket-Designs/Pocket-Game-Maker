@@ -96,7 +96,7 @@
       const st = G.state, db = G.db;
       let index = 0;
       for (;;) {
-        const ids = Object.keys(st.bag).filter(id => st.bag[id] > 0 && db.item(id));
+        const ids = Object.keys(st.bag).filter(id => st.bag[id] > 0 && db.item(id) && MF.Mining.forSelling(db.item(id))); // crafting-only resources can't be sold
         if (!ids.length) { await message('You have nothing to sell.', { keep: true }); return; }
         say('What would you like to sell?');
         const items = ids.map(id => { const it = db.item(id), p = sellPrice(it); return { label: it.name + ' ×' + st.bag[id], right: it.kind === 'key' || p <= 0 ? '—' : String(p), disabled: it.kind === 'key' || p <= 0 }; });

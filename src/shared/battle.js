@@ -80,7 +80,7 @@
       if (m.status === 'slp') this.battler(side, slot).sleep = MF.randInt(this.rng, 1, 3);
       const n = MF.monName(this.db, m);
       ev.push({ type: 'sendOut', side, slot, partyIndex });
-      ev.push({ type: 'msg', text: side === 0 ? 'Go, ' + n + '!' : (this.isWild ? '' : this.trainerName + ' sent out ' + n + '!') });
+      ev.push({ type: 'msg', text: side === 0 ? (m.fighter ? n + ' steps up to fight!' : 'Go, ' + n + '!') : (this.isWild ? '' : this.trainerName + ' sent out ' + n + '!') });
       this._markParticipation();
     }
     _markParticipation() {
@@ -239,6 +239,7 @@
 
     _doCapture(a, ball, ev) {
       ev.push({ type: 'msg', text: 'You threw a ' + ball.name + '!' });
+      if (!this.canCapture && this.isWild) { ev.push({ type: 'msg', text: 'You can\'t catch monsters without one of your own to battle with!' }); return; } // the player fighting alone (the ball isn't used)
       if (!this.canCapture) { this.bag[a.itemId]--; ev.push({ type: 'msg', text: 'The trainer blocked the ball! Don\'t be a thief!' }); return; }
       const alive = this.aliveSlots(1);
       if (alive.length > 1) { ev.push({ type: 'msg', text: 'It\'s impossible to aim with more than one target!' }); return; }
@@ -432,11 +433,11 @@
     _awardExp(defeated, ev) {
       const parts = Array.from(this.participants[defeated.uid] || []);
       const party = this.sides[0].party;
-      const receivers = parts.map(u => party.find(p => p.uid === u)).filter(p => p && p.hp > 0);
+      const receivers = parts.map(u => party.find(p => p.uid === u)).filter(p => p && p.hp > 0 && (!p.fighter || p.canLevel)); // the player (fighting themselves) only gains experience if levelling up is on
       receivers.forEach(p => {
         const gain = MF.expYield(this.db, defeated, !this.isWild, receivers.length);
         ev.push({ type: 'msg', text: MF.monName(this.db, p) + ' gained ' + gain + ' Exp. Points!' });
-        const res = MF.gainExp(this.db, p, gain);
+        const res = p.fighter ? (MF.Fighter || require('./fighter.js')).gainExp(p, gain) : MF.gainExp(this.db, p, gain);
         const slot = this.sides[0].active.findIndex(b => b && party[b.partyIndex] === p);
         res.forEach(r => {
           if (r.type === 'levelUp') {

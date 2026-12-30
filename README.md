@@ -23,7 +23,9 @@ npm install
 npm start
 ```
 
-Choose **New project…**, pick *Sample project* (playable immediately) or *Blank project*, then choose a parent folder. Press **F5** to playtest.
+Choose **New project…**, pick *Sample project* (playable immediately) or *Blank project*, choose a **pixel size** (8×8, 16×16, 32×32, 48×48 or 64×64 pixels per map square; new projects start at 32×32), then choose a parent folder. Press **F5** to playtest.
+
+The pixel size is set when the project is made. The built-in art is resized to match (32, 48 and 64 are exact enlargements of the 16-pixel art, 8 is a careful shrink), and the game shows the same number of squares on screen at every size, so only the detail changes. The project's size is shown next to the icon at the top left (for example **32×32 px**), in the status bar and in Database → System. Projects made before 0.9.19 are 16×16.
 
 `npm test` runs the rules-engine and exporter tests (formulas, capture, 3,000 randomised battles, archives and icons).
 `npm run dist:win` / `npm run dist:mac` / `npm run dist:linux` build the installers with electron-builder on that system: a Windows installer and portable .exe, a macOS .dmg and .zip for Intel and for Apple Silicon, or a Linux AppImage and .deb.
@@ -35,7 +37,7 @@ Choose **New project…**, pick *Sample project* (playable immediately) or *Blan
 1. Push the project to a GitHub repository (the `homepage` in package.json assumes `Pocket-Designs/pocket-game-maker`; change it if yours is different).
 2. Every push to `main` and every pull request runs the tests and builds on Windows, macOS and Linux, to check everything still builds. These runs don't keep the installers, so they don't use up the account's Actions storage.
 3. To download installers, use **Actions → Build → Run workflow**. When it finishes, the installers are on the repository's **Releases** page as a draft called **Test build N** (drafts are only visible to people who can push to the repository). The newest 3 test builds are kept; older ones are deleted automatically.
-4. To make a release, push a version tag: `git tag v0.9.17` then `git push origin v0.9.17`. The installers are attached to a **draft release**; check it and click **Publish**.
+4. To make a release, push a version tag: `git tag v0.9.29` then `git push origin v0.9.29`. The installers are attached to a **draft release**; check it and click **Publish**.
 
 Installers are never stored as Actions "artifacts", so they don't use the account's Actions storage quota (release files don't count). Each run also deletes artifacts left by earlier runs. If you ever see **"Artifact storage quota has been hit"** again, it only affects the small build logs kept when a build fails, and it won't stop the build; GitHub recounts the space used every 6–12 hours. To free it at once, delete old runs (Actions → a run → **…** → Delete workflow run).
 
@@ -162,6 +164,9 @@ In **Database → Menus & screens → Bag pockets**, split the bag into pockets:
 
 ### Help, tips and autosave
 
+The toolbar's first row has the icon, then the file buttons (New, Open, Save, Import, Export), then Undo, Redo and **? Help**, the modes, tools, layer options and view options. The second row has Draw, Title & Credits, Scenes, Assets, Database and ▶ Playtest. The app and project names are in the window's title bar.
+
+
 - **? Help** in the toolbar (or `F1`, or Help → User Guide & Tips…) opens the tips and the full User Guide inside the app, with a contents list and search.
 - **Autosave** saves the project a few seconds after each change (every 15 seconds to start with). Click **Autosave** in the status bar, or File → Autosave Settings…, to turn it off, change how often, and choose whether to save before playtests and when you switch programs.
 - How players save in the game (with an action, at a specific event, or automatically) is in Database → Menus & screens → Saving.
@@ -179,12 +184,12 @@ The **Scenes** menu (and the **Scenes** button on the toolbar) opens a window wi
 
 Add any number of scenes of four kinds: a **movie**; **picture slides** with captions (each for some seconds, or until a key is pressed; fade or cut); **story text** that scrolls or shows a page at a time; and a **credits roll** built from Database → Credits or written yourself, ending with "The End". Each scene can change the music, use a background colour or picture and text colour, and be skippable or not. Reorder, duplicate or turn scenes off, and **▶ Preview** one scene or **▶ Play all**.
 
-### Optional features: decorating a home and changing clothes
+### Features: a character creator, farming, crafting, mining, foraging, cooking, the player fighting, decorating a home and changing clothes
 
-Both are off until you turn them on in **Database → Menus & screens → Optional features for players**. The sample game has them on: go through the door of the house in the bottom-left of Starter Town.
+They are off until you turn them on in **Database → Features**, where each feature has its own icon and an On / Off switch. The **Character creator** lets players type their name and choose their skin colour (the eight basic skin colours, or as few or as many as you tick), hair style and colour, and clothes, from built-in choices or your own uploaded pictures; it opens when a new game starts and from the event command Open a screen. Hair and clothes drawn in shades of grey take the colour the player picks. **Farming** lets players dig the ground with a hoe, plant seeds, water them each day and harvest the crops with a scythe; plants (Database → Plants) have pictures for seeds, growth, growth 2 and fully grown, a number of days to grow, the seasons they grow in, and whether they die without water or out of season. **Add the starter farming set** adds the tools and four plants with their seeds and crops. **Crafting** adds recipes (Database → Recipes) made at a workbench or other crafting station (the Crafting station quick event): by default two things put together make something else, players can experiment to find recipes, and events can teach them; **Add the starter crafting set** adds materials and three recipes. **Mining** adds rocks (Database → Rocks) that players break with a pickaxe: each rock has a hardness, a number of swings, a time before it comes back, and the items it gives with their chances (special items such as evolution items included); resources are marked for crafting, selling, or both. The Mining rock quick event puts one on a map. **Foraging** adds spots (Database → Foraging) such as berry bushes, mushroom patches and herbs: players pick them with the action button, they grow back after a while (showing a picked picture or disappearing meanwhile), they can be limited to seasons when Farming is on, and they give your own items, with rare and special items at low chances. **Cooking** adds its own recipes (Database → Cooking) cooked at a cooking pot or other station (the Cooking station quick event), combining supplies bought in shops with foraged things and crops; **Add the starter cooking set** adds supplies, five dishes that heal monsters and their recipes. **The player fights** lets the player fight wild monsters themselves until they have a monster (and, if you like, when all their monsters have fainted), with stats and moves you set (Punch, Kick and Brace to start with), optionally levelling up, and gear (weapons, armour, accessories) they equip to get stronger and their own sprite from behind as the battle picture; they can't catch monsters while fighting alone. The sample game has them on: go through the door of the house in the bottom-left of Starter Town.
 
 **Decorating.** Players buy furniture and place it in their home, turning it to face any way.
-- Make furniture in **Items** with the kind **Decoration**: a picture from `assets/decorations` (facing down, one 16-pixel tile per square), its size in squares, whether it blocks the player (untick for rugs, which can also have furniture on top) and how it turns (four quarter turns, flip left/right, or not at all). **Add the library's furniture as items** creates twelve ready-made pieces.
+- Make furniture in **Items** with the kind **Decoration**: a picture from `assets/decorations` (facing down, one tile per square at the project's pixel size), its size in squares, whether it blocks the player (untick for rugs, which can also have furniture on top) and how it turns (four quarter turns, flip left/right, or not at all). **Add the library's furniture as items** creates twelve ready-made pieces.
 - Tick **Players can decorate this map** in a map's properties (the player's room or house).
 - Sell decorations in a shop, or give them with an event.
 - In the game, **Decorate** appears in the menu on those maps, and decorations can be used from the bag. A cursor shows where the item goes (green if it fits, red if not); arrow keys move it, **R** turns it, **Z** places it (or opens Place / Turn / Cancel, which also works on touch screens). Face a placed item and press **Z** to turn it, move it or put it back in the bag. Furniture blocks the player, rugs don't, and nothing can cover an event, a wall or another piece. Placed items are saved with the game, per map.
@@ -274,12 +279,12 @@ The preview shows the picture at actual size, a character sheet walking in all f
 | Monsters | `assets/monsters` | One **front** image (how enemies look) and one **back** image (how your monsters look) per species. Any size; square with transparency looks best (64×64, 96×96, 128×128). |
 | Battle backgrounds | `assets/battlebacks` | Any image; it's stretched to cover the screen. Set a default in System, override per map or per trainer battle. |
 | Pictures | `assets/pictures` | Any image. Used for the title screen background and logo, the world map, opening and ending scenes, and the Show picture cut-scene command. |
-| Decorations | `assets/decorations` | Furniture for the Decorating feature, facing down: one 16-pixel tile per square (a 2×1 table is 32×16). |
+| Decorations | `assets/decorations` | Furniture for the Decorating feature, facing down: one tile per square at the project's pixel size (a 2×1 table is 64×32 in a 32×32 project). |
 | Text | `assets/text` | `.txt` or `.md` files for the Credits and Licence screens. |
 | Music | `assets/music` | MP3 or FLAC. Background music loops; jingles play once. |
 | Sound effects | `assets/sounds` | MP3 or FLAC. Short sounds work best. |
 
-For 16 px tiles, a 320×240 screen at ×2 scale gives a classic handheld look. For 32 px or 48 px tiles, raise the screen size (e.g. 640×480 at ×1 or ×2).
+A 320×240 screen shows 20 × 15 squares at any project pixel size; the playtest draws the map with more pixels for 32×32 and 64×64 projects, so the extra detail shows. Projects made before 0.9.19 (16×16) that use 32 px or 48 px tiles can raise the screen size instead (e.g. 640×480 at ×1 or ×2).
 
 ## Playing
 
@@ -360,7 +365,7 @@ Pocket-Game-Maker comes with a free library of original pixel art, music and sou
 
 | Kind | Contents |
 |---|---|
-| Tilesets (16 px) | Outdoor (64 tiles, including an animated water autotile and a dirt path autotile), Town buildings (32), Interior (32), Cave (24) |
+| Tilesets (drawn at 16 px, resized to the project's pixel size) | Outdoor (64 tiles, including an animated water autotile and a dirt path autotile), Town buildings (32), Interior (32), Cave (24) |
 | Characters | 13 people plus a capture orb, chest, boulder, sign post, a lever (off and on) and a television |
 | Pictures | A sunrise title screen, a starry night sky for cut scenes, and three world maps (island, continent, parchment; remake them with `python3 tools/gen-worldmaps.py`) |
 | Monsters | 16 species, front and back sprites |

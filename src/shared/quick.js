@@ -86,6 +86,22 @@
         newPage({ condition: { switchId: q.switchId | 0, selfSwitch: false }, sprite: q.onSprite || '', commands: q.oneWay ? (q.doneText ? [{ cmd: 'text', speaker: '', text: q.doneText }] : []) : snd.concat([off]).concat(q.offText ? [{ cmd: 'text', speaker: '', text: q.offText }] : []) })
       ];
     }
+    if (q.type === 'forage') {
+      // A foraging spot: the 'forage' command picks it (it shows its picked picture, or disappears, until it grows back).
+      return [newPage({ sprite: q.sprite || '', dir: 'down', trigger: 'action', commands: [{ cmd: 'forage', spot: q.spot || '' }] })];
+    }
+    if (q.type === 'rock') {
+      // A rock to mine: each use is one swing of the pickaxe (the 'mine' command hides it once it breaks).
+      return [newPage({ sprite: q.sprite || '', dir: 'down', trigger: 'action', commands: [{ cmd: 'mine', rock: q.rock || '' }] })];
+    }
+    if (q.type === 'kitchen') {
+      // A cooking station: an optional message, then the cooking screen for its station.
+      return [newPage({ sprite: q.sprite || '', dir: q.dir || 'down', trigger: 'action', move: 'fixed', commands: (q.text ? [{ cmd: 'text', speaker: '', text: q.text }] : []).concat([{ cmd: 'cook', station: q.station || 'cooking_pot' }]) })];
+    }
+    if (q.type === 'station') {
+      // A crafting station: an optional message, then the crafting screen for its station.
+      return [newPage({ sprite: q.sprite || '', dir: q.dir || 'down', trigger: 'action', commands: (q.text ? [{ cmd: 'text', speaker: '', text: q.text }] : []).concat([{ cmd: 'craft', station: q.station || 'workbench' }]) })];
+    }
     if (q.type === 'savepoint') {
       // A bed, a diary or a save crystal: asks first (if set), can heal the party, then saves.
       const save = [{ cmd: 'saveGame', mode: q.mode || 'screen', heal: !!q.heal }];
